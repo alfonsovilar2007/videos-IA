@@ -1,0 +1,10 @@
+narrador|Esta piedra brilla en la oscuridad… y nadie la ha enchufado.
+toni[,,0.1]|¡Ostras! ¡Si no tiene pilas!
+narrador|Es la piedra de Bolonia. Hacia 1602, un zapatero aficionado a la alquimia la encontró en el monte… y la metió en el horno.
+narrador|Luego la dejó al sol. Y por la noche… seguía brillando.
+viejo[,,0.1]|¡Madre mía! ¡Brilla sola!
+narrador|¿El truco? La luz del sol carga la piedra: deja electrones atrapados en huecos diminutos, como canicas en agujeros.
+narrador|A oscuras se van escapando poco a poco… y cada uno que sale suelta un chispazo de luz.
+narrador|Fue el primer material que guardaba la luz del sol.
+narrador|Y lo más raro: publicaron la receta… pero casi nadie más conseguía repetirla. Cuatrocientos años después, aún se discute su secreto.
+narrador|Una piedra que guarda el sol… y lo suelta de noche.

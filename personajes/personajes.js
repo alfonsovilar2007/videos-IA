@@ -796,3 +796,16 @@ PRESETS.dali_muestra = Object.assign({}, PRESETS.dali, { expr: 'eureka', brazoI:
 PRESETS.bernat_triste = Object.assign({}, PRESETS.bernat, { expr: 'preocupado', cabeza: PRESETS.bernat.cabeza + SUDOR, brazoI: 'M-46,-250 q20,50 40,60', brazoD: 'M46,-250 q-20,50 -40,60', manos: [[-6, -190], [6, -190]] });
 PRESETS.bernat_feliz = Object.assign({}, PRESETS.bernat, { expr: 'eureka', brazoI: 'M-46,-250 q-60,-20 -70,-100', brazoD: 'M46,-250 q60,-20 70,-100', manos: [[-116, -350], [116, -350]] });
 PRESETS.bernat_palo = Object.assign({}, PRESETS.bernat, { expr: 'eureka', brazoD: 'M46,-250 q60,-30 80,-100', manos: [[-80, -136], [126, -350]], objeto: `<g transform="translate(126,-350)"><path d="M0,0 v-60" stroke="#f4f0e8" stroke-width="7"/><circle cx="0" cy="-74" r="20" fill="#e8403a" stroke="${INK}" stroke-width="4"/><path d="M-8,-82 q8,-6 14,2" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/></g>` });
+
+// ---------- Short "La piedra de Bolonia" (1602) · estilo clásico ----------
+const PIEDRA_MANO = (brilla = false) => `<g><path d="M-16,-6 l10,-12 16,-2 12,10 2,14 -12,10 -18,-2 -10,-8z" fill="${brilla ? '#dff4ff' : '#8a8c90'}" stroke="${INK}" stroke-width="4"/>${brilla ? '<circle r="30" fill="#bfe8ff" opacity=".35"/>' : ''}</g>`;
+const BOINA_ZAP = `<g stroke="${INK}" stroke-width="5"><ellipse cx="-6" cy="-70" rx="80" ry="24" fill="#5a3a22"/><circle cx="-6" cy="-92" r="8" fill="#5a3a22"/></g>`;
+Object.assign(PRESETS, {
+  zapatero: { expr: 'neutral', pantalon: '#4a3a2a', torso: '#c8b48a', manga: '#c8b48a',
+    brazoI: 'M-46,-250 q-30,60 -34,112', brazoD: 'M46,-250 q50,-10 60,-70', manos: [[-80, -136], [106, -320]],
+    detalle: `<path d="M-40,-250 h80 l8,108 h-96z" fill="#6B4423" stroke="${INK}" stroke-width="5"/><path d="M-30,-250 q30,-26 60,0" fill="none" stroke="#4a2e18" stroke-width="5"/>`, objeto: `<g transform="translate(106,-330)">${PIEDRA_MANO()}</g>`, cabeza: BOINA_ZAP + BARBA('#8a8a8a') },
+});
+PRESETS.zapatero_susto = Object.assign({}, PRESETS.zapatero, { expr: 'sorprendido', brazoI: 'M-46,-250 q-60,-20 -70,-100', brazoD: 'M46,-250 q60,-30 80,-100', manos: [[-116, -350], [126, -350]], objeto: `<g transform="translate(126,-360)">${PIEDRA_MANO(true)}</g>` });
+PRESETS.zapatero_feliz = Object.assign({}, PRESETS.zapatero, { expr: 'eureka', objeto: `<g transform="translate(106,-330)">${PIEDRA_MANO(true)}</g>` });
+PRESETS.alquimista = Object.assign({}, PRESETS.zapatero, { expr: 'preocupado', torso: '#4a3a6a', manga: '#4a3a6a', detalle: `<path d="M-52,-266 l-14,262 q66,14 132,0 l-14,-262z" fill="#4a3a6a" stroke="${INK}" stroke-width="6"/>`, cabeza: GORRO_MERCADER.replace('#2E7D4F', '#3a2a5a') + BARBA('#5a4a3a') + SUDOR, objeto: `<g transform="translate(106,-330)">${PIEDRA_MANO()}</g>` });
+PRESETS.alquimista2 = Object.assign({}, PRESETS.alquimista, { torso: '#7a3a2a', manga: '#7a3a2a', detalle: `<path d="M-52,-266 l-14,262 q66,14 132,0 l-14,-262z" fill="#7a3a2a" stroke="${INK}" stroke-width="6"/>`, cabeza: GORRO_MERCADER.replace('#2E7D4F', '#2a4a2a') + GAFAS + SUDOR, expr: 'sorprendido' });

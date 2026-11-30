@@ -8,7 +8,7 @@ if os.environ.get("SSL_CERT_FILE"): _c._SSL_CTX = ssl.create_default_context(caf
 SR = 48000; MAX_PAUSA = .26; MARGEN = .09; HUECO = .16
 # Voces de España: solo hay 3 (Álvaro, Elvira, Ximena); el resto se distingue con velocidad y tono
 VOCES = {
-    "narrador": ("es-ES-AlvaroNeural", "+10%", "-2Hz"),
+    "narrador": ("es-ES-AlvaroNeural", "+17%", "-2Hz"),   # desde el short 23: un poco más rápido (muestra 3)
     "ladron":   ("es-ES-AlvaroNeural", "-6%", "-14Hz"),    # grave, lento, susurrante
     "viuda":    ("es-ES-ElviraNeural", "-8%", "-4Hz"),     # suave, triste
     "joven":    ("es-ES-XimenaNeural", "+8%", "+4Hz"),

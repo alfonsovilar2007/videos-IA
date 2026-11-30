@@ -1,0 +1,806 @@
+[
+{
+"t0": 0.49,
+"t1": 0.789,
+"w": "Esta",
+"quien": "narrador"
+},
+{
+"t0": 0.8,
+"t1": 1.056,
+"w": "piedra",
+"quien": "narrador"
+},
+{
+"t0": 1.067,
+"t1": 1.313,
+"w": "brilla",
+"quien": "narrador"
+},
+{
+"t0": 1.323,
+"t1": 1.377,
+"w": "en",
+"quien": "narrador"
+},
+{
+"t0": 1.387,
+"t1": 1.441,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 1.452,
+"t1": 1.911,
+"w": "oscuridad…",
+"quien": "narrador"
+},
+{
+"t0": 2.135,
+"t1": 2.157,
+"w": "y",
+"quien": "narrador"
+},
+{
+"t0": 2.167,
+"t1": 2.392,
+"w": "nadie",
+"quien": "narrador"
+},
+{
+"t0": 2.402,
+"t1": 2.488,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 2.499,
+"t1": 2.541,
+"w": "ha",
+"quien": "narrador"
+},
+{
+"t0": 2.552,
+"t1": 3.15,
+"w": "enchufado.",
+"quien": "narrador"
+},
+{
+"t0": 3.47,
+"t1": 4.051,
+"w": "¡Ostras!",
+"quien": "toni"
+},
+{
+"t0": 4.311,
+"t1": 4.476,
+"w": "¡Si",
+"quien": "toni"
+},
+{
+"t0": 4.487,
+"t1": 4.585,
+"w": "no",
+"quien": "toni"
+},
+{
+"t0": 4.596,
+"t1": 4.816,
+"w": "tiene",
+"quien": "toni"
+},
+{
+"t0": 4.827,
+"t1": 5.276,
+"w": "pilas!",
+"quien": "toni"
+},
+{
+"t0": 5.536,
+"t1": 5.729,
+"w": "Es",
+"quien": "narrador"
+},
+{
+"t0": 5.739,
+"t1": 5.846,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 5.857,
+"t1": 6.092,
+"w": "piedra",
+"quien": "narrador"
+},
+{
+"t0": 6.103,
+"t1": 6.167,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 6.177,
+"t1": 6.69,
+"w": "Bolonia.",
+"quien": "narrador"
+},
+{
+"t0": 6.95,
+"t1": 7.239,
+"w": "Hacia",
+"quien": "narrador"
+},
+{
+"t0": 7.249,
+"t1": 8.147,
+"w": "1602,",
+"quien": "narrador"
+},
+{
+"t0": 8.371,
+"t1": 8.467,
+"w": "un",
+"quien": "narrador"
+},
+{
+"t0": 8.478,
+"t1": 8.841,
+"w": "zapatero",
+"quien": "narrador"
+},
+{
+"t0": 8.852,
+"t1": 9.322,
+"w": "aficionado",
+"quien": "narrador"
+},
+{
+"t0": 9.333,
+"t1": 9.354,
+"w": "a",
+"quien": "narrador"
+},
+{
+"t0": 9.365,
+"t1": 9.429,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 9.439,
+"t1": 9.792,
+"w": "alquimia",
+"quien": "narrador"
+},
+{
+"t0": 9.803,
+"t1": 9.867,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 9.877,
+"t1": 10.23,
+"w": "encontró",
+"quien": "narrador"
+},
+{
+"t0": 10.241,
+"t1": 10.305,
+"w": "en",
+"quien": "narrador"
+},
+{
+"t0": 10.315,
+"t1": 10.401,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 10.412,
+"t1": 10.711,
+"w": "monte…",
+"quien": "narrador"
+},
+{
+"t0": 10.903,
+"t1": 10.924,
+"w": "y",
+"quien": "narrador"
+},
+{
+"t0": 10.935,
+"t1": 11.021,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 11.031,
+"t1": 11.266,
+"w": "metió",
+"quien": "narrador"
+},
+{
+"t0": 11.277,
+"t1": 11.341,
+"w": "en",
+"quien": "narrador"
+},
+{
+"t0": 11.352,
+"t1": 11.437,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 11.448,
+"t1": 11.843,
+"w": "horno.",
+"quien": "narrador"
+},
+{
+"t0": 12.163,
+"t1": 12.494,
+"w": "Luego",
+"quien": "narrador"
+},
+{
+"t0": 12.505,
+"t1": 12.58,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 12.591,
+"t1": 12.858,
+"w": "dejó",
+"quien": "narrador"
+},
+{
+"t0": 12.868,
+"t1": 12.954,
+"w": "al",
+"quien": "narrador"
+},
+{
+"t0": 12.965,
+"t1": 13.36,
+"w": "sol.",
+"quien": "narrador"
+},
+{
+"t0": 13.62,
+"t1": 13.769,
+"w": "Y",
+"quien": "narrador"
+},
+{
+"t0": 13.78,
+"t1": 13.919,
+"w": "por",
+"quien": "narrador"
+},
+{
+"t0": 13.93,
+"t1": 13.994,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 14.004,
+"t1": 14.357,
+"w": "noche…",
+"quien": "narrador"
+},
+{
+"t0": 14.528,
+"t1": 14.806,
+"w": "seguía",
+"quien": "narrador"
+},
+{
+"t0": 14.816,
+"t1": 15.319,
+"w": "brillando.",
+"quien": "narrador"
+},
+{
+"t0": 15.638,
+"t1": 16.136,
+"w": "¡Madre",
+"quien": "viejo"
+},
+{
+"t0": 16.15,
+"t1": 16.59,
+"w": "mía!",
+"quien": "viejo"
+},
+{
+"t0": 16.85,
+"t1": 17.347,
+"w": "¡Brilla",
+"quien": "viejo"
+},
+{
+"t0": 17.362,
+"t1": 17.859,
+"w": "sola!",
+"quien": "viejo"
+},
+{
+"t0": 18.119,
+"t1": 18.322,
+"w": "¿El",
+"quien": "narrador"
+},
+{
+"t0": 18.332,
+"t1": 18.738,
+"w": "truco?",
+"quien": "narrador"
+},
+{
+"t0": 18.998,
+"t1": 19.191,
+"w": "La",
+"quien": "narrador"
+},
+{
+"t0": 19.201,
+"t1": 19.362,
+"w": "luz",
+"quien": "narrador"
+},
+{
+"t0": 19.372,
+"t1": 19.511,
+"w": "del",
+"quien": "narrador"
+},
+{
+"t0": 19.522,
+"t1": 19.704,
+"w": "sol",
+"quien": "narrador"
+},
+{
+"t0": 19.714,
+"t1": 19.949,
+"w": "carga",
+"quien": "narrador"
+},
+{
+"t0": 19.96,
+"t1": 20.056,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 20.067,
+"t1": 20.377,
+"w": "piedra:",
+"quien": "narrador"
+},
+{
+"t0": 20.633,
+"t1": 20.847,
+"w": "deja",
+"quien": "narrador"
+},
+{
+"t0": 20.857,
+"t1": 21.295,
+"w": "electrones",
+"quien": "narrador"
+},
+{
+"t0": 21.306,
+"t1": 21.765,
+"w": "atrapados",
+"quien": "narrador"
+},
+{
+"t0": 21.776,
+"t1": 21.883,
+"w": "en",
+"quien": "narrador"
+},
+{
+"t0": 21.894,
+"t1": 22.139,
+"w": "huecos",
+"quien": "narrador"
+},
+{
+"t0": 22.15,
+"t1": 22.695,
+"w": "diminutos,",
+"quien": "narrador"
+},
+{
+"t0": 22.877,
+"t1": 23.069,
+"w": "como",
+"quien": "narrador"
+},
+{
+"t0": 23.08,
+"t1": 23.453,
+"w": "canicas",
+"quien": "narrador"
+},
+{
+"t0": 23.464,
+"t1": 23.539,
+"w": "en",
+"quien": "narrador"
+},
+{
+"t0": 23.55,
+"t1": 24.18,
+"w": "agujeros.",
+"quien": "narrador"
+},
+{
+"t0": 24.5,
+"t1": 24.65,
+"w": "A",
+"quien": "narrador"
+},
+{
+"t0": 24.66,
+"t1": 25.077,
+"w": "oscuras",
+"quien": "narrador"
+},
+{
+"t0": 25.088,
+"t1": 25.162,
+"w": "se",
+"quien": "narrador"
+},
+{
+"t0": 25.173,
+"t1": 25.291,
+"w": "van",
+"quien": "narrador"
+},
+{
+"t0": 25.301,
+"t1": 25.761,
+"w": "escapando",
+"quien": "narrador"
+},
+{
+"t0": 25.771,
+"t1": 26.006,
+"w": "poco",
+"quien": "narrador"
+},
+{
+"t0": 26.017,
+"t1": 26.06,
+"w": "a",
+"quien": "narrador"
+},
+{
+"t0": 26.07,
+"t1": 26.38,
+"w": "poco…",
+"quien": "narrador"
+},
+{
+"t0": 26.605,
+"t1": 26.637,
+"w": "y",
+"quien": "narrador"
+},
+{
+"t0": 26.647,
+"t1": 26.84,
+"w": "cada",
+"quien": "narrador"
+},
+{
+"t0": 26.85,
+"t1": 27.0,
+"w": "uno",
+"quien": "narrador"
+},
+{
+"t0": 27.011,
+"t1": 27.117,
+"w": "que",
+"quien": "narrador"
+},
+{
+"t0": 27.128,
+"t1": 27.353,
+"w": "sale",
+"quien": "narrador"
+},
+{
+"t0": 27.363,
+"t1": 27.63,
+"w": "suelta",
+"quien": "narrador"
+},
+{
+"t0": 27.641,
+"t1": 27.748,
+"w": "un",
+"quien": "narrador"
+},
+{
+"t0": 27.758,
+"t1": 28.154,
+"w": "chispazo",
+"quien": "narrador"
+},
+{
+"t0": 28.164,
+"t1": 28.239,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 28.25,
+"t1": 28.549,
+"w": "luz.",
+"quien": "narrador"
+},
+{
+"t0": 28.869,
+"t1": 29.115,
+"w": "Fue",
+"quien": "narrador"
+},
+{
+"t0": 29.125,
+"t1": 29.2,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 29.211,
+"t1": 29.457,
+"w": "primer",
+"quien": "narrador"
+},
+{
+"t0": 29.467,
+"t1": 29.884,
+"w": "material",
+"quien": "narrador"
+},
+{
+"t0": 29.895,
+"t1": 29.991,
+"w": "que",
+"quien": "narrador"
+},
+{
+"t0": 30.002,
+"t1": 30.322,
+"w": "guardaba",
+"quien": "narrador"
+},
+{
+"t0": 30.333,
+"t1": 30.418,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 30.429,
+"t1": 30.611,
+"w": "luz",
+"quien": "narrador"
+},
+{
+"t0": 30.621,
+"t1": 30.76,
+"w": "del",
+"quien": "narrador"
+},
+{
+"t0": 30.771,
+"t1": 31.166,
+"w": "sol.",
+"quien": "narrador"
+},
+{
+"t0": 31.486,
+"t1": 31.614,
+"w": "Y",
+"quien": "narrador"
+},
+{
+"t0": 31.625,
+"t1": 31.721,
+"w": "lo",
+"quien": "narrador"
+},
+{
+"t0": 31.732,
+"t1": 31.881,
+"w": "más",
+"quien": "narrador"
+},
+{
+"t0": 31.892,
+"t1": 32.18,
+"w": "raro:",
+"quien": "narrador"
+},
+{
+"t0": 32.373,
+"t1": 32.8,
+"w": "publicaron",
+"quien": "narrador"
+},
+{
+"t0": 32.811,
+"t1": 32.875,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 32.886,
+"t1": 33.324,
+"w": "receta…",
+"quien": "narrador"
+},
+{
+"t0": 33.516,
+"t1": 33.687,
+"w": "pero",
+"quien": "narrador"
+},
+{
+"t0": 33.698,
+"t1": 33.922,
+"w": "casi",
+"quien": "narrador"
+},
+{
+"t0": 33.933,
+"t1": 34.146,
+"w": "nadie",
+"quien": "narrador"
+},
+{
+"t0": 34.157,
+"t1": 34.317,
+"w": "más",
+"quien": "narrador"
+},
+{
+"t0": 34.328,
+"t1": 34.723,
+"w": "conseguía",
+"quien": "narrador"
+},
+{
+"t0": 34.734,
+"t1": 35.386,
+"w": "repetirla.",
+"quien": "narrador"
+},
+{
+"t0": 35.646,
+"t1": 36.297,
+"w": "Cuatrocientos",
+"quien": "narrador"
+},
+{
+"t0": 36.308,
+"t1": 36.5,
+"w": "años",
+"quien": "narrador"
+},
+{
+"t0": 36.511,
+"t1": 36.928,
+"w": "después,",
+"quien": "narrador"
+},
+{
+"t0": 37.109,
+"t1": 37.28,
+"w": "aún",
+"quien": "narrador"
+},
+{
+"t0": 37.291,
+"t1": 37.387,
+"w": "se",
+"quien": "narrador"
+},
+{
+"t0": 37.398,
+"t1": 37.74,
+"w": "discute",
+"quien": "narrador"
+},
+{
+"t0": 37.75,
+"t1": 37.847,
+"w": "su",
+"quien": "narrador"
+},
+{
+"t0": 37.857,
+"t1": 38.359,
+"w": "secreto.",
+"quien": "narrador"
+},
+{
+"t0": 38.679,
+"t1": 38.925,
+"w": "Una",
+"quien": "narrador"
+},
+{
+"t0": 38.936,
+"t1": 39.181,
+"w": "piedra",
+"quien": "narrador"
+},
+{
+"t0": 39.192,
+"t1": 39.288,
+"w": "que",
+"quien": "narrador"
+},
+{
+"t0": 39.299,
+"t1": 39.534,
+"w": "guarda",
+"quien": "narrador"
+},
+{
+"t0": 39.545,
+"t1": 39.63,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 39.641,
+"t1": 39.854,
+"w": "sol…",
+"quien": "narrador"
+},
+{
+"t0": 40.068,
+"t1": 40.079,
+"w": "y",
+"quien": "narrador"
+},
+{
+"t0": 40.09,
+"t1": 40.196,
+"w": "lo",
+"quien": "narrador"
+},
+{
+"t0": 40.207,
+"t1": 40.463,
+"w": "suelta",
+"quien": "narrador"
+},
+{
+"t0": 40.474,
+"t1": 40.538,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 40.549,
+"t1": 40.987,
+"w": "noche.",
+"quien": "narrador"
+}
+]
