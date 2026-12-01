@@ -425,7 +425,7 @@ window.renderAt = (t) => {
   const cam = jardin.cam;
   // órbita completa alrededor de Toni (se le ve la espalda), luego empuje a la cara
   const a = lerp(-.5, Math.PI * 2 - .3, suave(t / 7.2));
-  const r = lerp(2.3, 1.5, suave(t / 8)), h = lerp(1.05, 1.0, suave(t / 8));
+  const r = lerp(2.3, 1.5, suave(t / 8)) * 1.25, h = lerp(1.05, 1.0, suave(t / 8));
   cam.fov = 40; cam.position.copy(TN).add(v3(Math.sin(a) * r, h, Math.cos(a) * r)); cam.lookAt(TN.clone().add(v3(0, lerp(.7, .85, suave(t / 8)), 0)));
   T3.rotation.y = 0;
   const manos = T3.localToWorld(T3.userData.manos(t > 4.6 ? 'arriba' : 'sujeta'));
