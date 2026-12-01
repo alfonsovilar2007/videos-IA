@@ -1,0 +1,9 @@
+narrador|Echa agua en una sartén ardiendo… y la gota no se evapora: se pone a bailar.
+toni[,,0.08]|¡Está patinando!
+narrador|Y cuanto más caliente, más aguanta. A 168 grados, desaparece al instante. A 202… dos minutos y medio.
+narrador|Lo estudió en 1756 un médico alemán, Johann Leidenfrost: calentaba una cuchara de hierro al rojo… y cronometraba las gotas con un péndulo.
+leidenfrost[,,0.08]|¡Esta gota no quiere hervir!
+narrador|¿El truco? La parte de abajo de la gota hierve al instante… y le fabrica un colchón de vapor.
+narrador|La gota flota encima sin tocar el metal, como un aerodeslizador… y el vapor la protege del calor.
+narrador|Por eso los cocineros salpican agua: si las gotas bailan, la sartén está a tope.
+narrador|La próxima vez que cocines, haz la prueba:

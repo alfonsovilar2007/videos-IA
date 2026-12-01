@@ -1,0 +1,698 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>La gota que baila (Leidenfrost)</title>
+<!-- Short v4 + fórmula viral (guía 0b): paradoja visual, porqué, momento wow, giro histórico, cierre = gancho -->
+<style>
+  @font-face{font-family:Mont;src:url(/fuentes/montserrat-latin-900-normal.woff2);font-weight:900}
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+  #lienzo{position:absolute;inset:0;transform-origin:50% 50%}
+  canvas{display:block}
+  #vineta{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 62%,rgba(0,0,0,.35) 100%)}
+  #grano{position:absolute;inset:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay}
+  #flash{position:absolute;inset:0;background:#fff8e8;opacity:0}
+  .txt{position:absolute;left:40px;right:40px;text-align:center;font-family:Mont,"DejaVu Sans",sans-serif;font-weight:900;color:#fff;paint-order:stroke;white-space:nowrap}
+  #gancho{top:230px;font-size:92px;line-height:1.02;letter-spacing:-1.5px;-webkit-text-stroke:16px #000;text-shadow:0 10px 0 rgba(0,0,0,.5);opacity:0;white-space:normal}
+  #sub{top:1530px;font-size:66px;line-height:1.1;letter-spacing:-.5px;-webkit-text-stroke:11px #000;text-shadow:0 6px 0 rgba(0,0,0,.5)}
+  #sub b{color:#FFD93B}
+  #sub.personaje{font-style:italic}
+  #sello{top:720px;font-size:70px;color:#FFD93B;-webkit-text-stroke:12px #000;text-shadow:0 8px 0 rgba(0,0,0,.5);opacity:0}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="lienzo"></div>
+<div id="vineta"></div>
+<div id="grano"></div>
+<div id="gancho" class="txt">ESTA GOTA NO<br>SE EVAPORA…<br><span style="color:#FFD93B">¡BAILA!</span></div>
+<div id="sello" class="txt"></div>
+<div id="sub" class="txt"></div>
+<div id="flash"></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { BokehShader } from 'three/addons/shaders/BokehShader.js';
+
+THREE.Cache.enabled = true;
+const W = 1080, H = 1920;
+let semilla = 1756;
+const rnd = () => { semilla |= 0; semilla = semilla + 0x6D2B79F5 | 0; let t = Math.imul(semilla ^ semilla >>> 15, 1 | semilla); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const suave = k => { k = clamp(k); return k * k * (3 - 2 * k); };
+const salida = k => 1 - Math.pow(1 - clamp(k), 3);
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const hash2 = (x, z) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
+const vruido = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf); return lerp(lerp(hash2(xi, zi), hash2(xi + 1, zi), u), lerp(hash2(xi, zi + 1), hash2(xi + 1, zi + 1), u), v); };
+const fbm = (x, z) => { let s = 0, a = .5, f = 1; for (let i = 0; i < 5; i++) { s += a * vruido(x * f, z * f); f *= 2.03; a *= .5; } return s; };
+
+await document.fonts.load('900 66px Mont');
+const PAL = await (await fetch('voz_ritmo.json')).json();
+const T = i => PAL[i].t0;
+const DURACION = PAL[PAL.length - 1].t1 + .45;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.getElementById('lienzo').appendChild(renderer.domElement);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const ESTUDIO = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+
+function canvasTex(w, h, dibujo, rx = 1, ry = 1, color = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; dibujo(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; return t; }
+const texRadial = c => canvasTex(128, 128, g => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+const BRILLO = texRadial('rgba(255,255,255,1)');
+function texRelieve(w, h, dibujo, rx, ry) { const s0 = semilla; const col = canvasTex(w, h, g => dibujo(g, w, h, true), rx, ry); const s1 = semilla; semilla = s0; const bump = canvasTex(w, h, g => dibujo(g, w, h, false), rx, ry, false); semilla = s1; return { col, bump }; }
+const texNube = () => canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 40; i++) { const a = rnd() * Math.PI * 2, r = Math.pow(rnd(), .7) * 70, x = 128 + Math.cos(a) * r * 1.3, y = 140 + Math.sin(a) * r * .6, s = 26 + rnd() * 46; const gr = g.createRadialGradient(x, y - s * .3, 0, x, y, s); const l = 255 - Math.max(0, y - 120) * .6; gr.addColorStop(0, `rgba(${l},${l},${l + 4},${.45 + rnd() * .2})`); gr.addColorStop(1, `rgba(${l},${l},${l},0)`); g.fillStyle = gr; g.fillRect(0, 0, w, h); } });
+const NUBES = [texNube(), texNube(), texNube()];
+const texTexto = (txt, w = 512, h = 160, color = '#fff', fuente = '900 110px Mont', borde = '#000') => canvasTex(w, h, (g) => { g.font = fuente; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (borde) { g.lineWidth = 18; g.strokeStyle = borde; g.strokeText(txt, w / 2, h / 2 + 6); } g.fillStyle = color; g.fillText(txt, w / 2, h / 2 + 6); });
+
+const CARGAS = []; const cargador = new THREE.TextureLoader(); const texturas = {};
+const spriteTex = n => { if (texturas[n]) return texturas[n]; let ok; CARGAS.push(new Promise(r => ok = r)); const t = cargador.load('sprites/' + n + '.png', ok, undefined, ok); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return texturas[n] = t; };
+function personaje(padre, nombre, alto, { rim = '#fff4dc', brillo = .06, tono = .9 } = {}) {
+  const t = spriteTex(nombre), g = new THREE.Group();
+  const geo = new THREE.PlaneGeometry(alto * 400 / 640, alto); geo.translate(0, alto / 2, 0);
+  const p = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .5, roughness: 1, emissive: '#fff', emissiveMap: t, emissiveIntensity: brillo, side: THREE.DoubleSide }));
+  p.material.color.setScalar(tono); p.castShadow = true; p.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5 });
+  const r = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, color: rim, transparent: true, opacity: .55, alphaTest: .5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  r.scale.set(1.045, 1.02, 1); r.position.set(0, -alto * .01, -.03);
+  g.add(r, p); padre.add(g); g.userData.alto = alto; return g;
+}
+let CAMARA = null;
+const mirar = p => { const w = p.getWorldPosition(v3()); p.rotation.y = Math.atan2(CAMARA.position.x - w.x, CAMARA.position.z - w.z); };
+class PaseDOF extends Pass {
+  constructor() { super(); this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType }); this.matProf = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, blending: THREE.NoBlending }); const u = THREE.UniformsUtils.clone(BokehShader.uniforms); this.mat = new THREE.ShaderMaterial({ defines: Object.assign({}, BokehShader.defines), uniforms: u, vertexShader: BokehShader.vertexShader, fragmentShader: BokehShader.fragmentShader }); this.u = u; this.quad = new FullScreenQuad(this.mat); this.copia = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor=texture2D(t,vUv); }' }); this.apertura = 0; this.maxBlur = .012; }
+  render(renderer, writeBuffer, readBuffer) {
+    if (!this.apertura) { this.copia.uniforms.t.value = readBuffer.texture; this.quad.material = this.copia; renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.render(renderer); this.quad.material = this.mat; return; }
+    const g = [];
+    this.escena.traverse(o => { if (o.isPoints || o.isSprite || o.isLine) { if (o.visible) { g.push([o, 'v']); o.visible = false; } return; } if (o.isMesh) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && (m.blending === THREE.AdditiveBlending || m.depthWrite === false || m.userData.sinProf)) { if (o.visible) { g.push([o, 'v']); o.visible = false; } return; } g.push([o, o.material]); o.material = o.customDepthMaterial || this.matProf; } });
+    const f = this.escena.background, n = this.escena.fog; this.escena.background = null; this.escena.fog = null;
+    renderer.setRenderTarget(this.rt); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(this.escena, this.cam);
+    this.escena.background = f; this.escena.fog = n; renderer.setClearColor(0x000000, 1);
+    for (const [o, x] of g) { if (x === 'v') o.visible = true; else o.material = x; }
+    this.u.focus.value = this.foco; this.u.tColor.value = readBuffer.texture; this.u.tDepth.value = this.rt.texture; this.u.aspect.value = W / H; this.u.aperture.value = this.apertura; this.u.maxblur.value = this.maxBlur; this.u.nearClip.value = this.cam.near; this.u.farClip.value = this.cam.far;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.render(renderer);
+  }
+}
+
+// ---------- cielo soleado con nubes ----------
+const SOL = v3(.5, .7, .5).normalize();
+function crearCielo() {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sol: { value: SOL } },
+    vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: 'uniform vec3 sol; varying vec3 p; void main(){ vec3 d = normalize(p); float k = clamp(d.y*1.6+.02,0.,1.); vec3 c = mix(vec3(.72,.86,.97), vec3(.13,.42,.86), pow(k,.55)); if (d.y < 0.) c = vec3(.72,.86,.97); float s = max(dot(d, sol), 0.); c += vec3(1.,.9,.7) * (pow(s, 1200.)*6. + pow(s, 14.)*.3); gl_FragColor = vec4(c,1.); }' }));
+  m.material.userData.sinProf = true; m.renderOrder = -2; g.add(m);
+  for (let i = 0; i < 40; i++) { const a = rnd() * Math.PI * 2, el = .05 + rnd() * .35, r = 600; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: NUBES[i % 3], transparent: true, depthWrite: false, fog: false, opacity: .95 })); s.position.set(Math.cos(a) * Math.cos(el) * r, Math.sin(el) * r, Math.sin(a) * Math.cos(el) * r); const t = 90 + rnd() * 140; s.scale.set(t * 1.6, t * .8, 1); s.renderOrder = -1; g.add(s); }
+  return g;
+}
+const ENTORNO = (() => { const s = new THREE.Scene(); const c = crearCielo(); c.scale.setScalar(.1); s.add(c); s.add(new THREE.HemisphereLight('#9cc8ff', '#5a7a3a', 1)); return pmrem.fromScene(s, .02).texture; })();
+
+// ---------- el cubo de galio que se funde (cubo → gota redondeada → charco) ----------
+function crearGalio(tam = .1) {
+  const geo = new THREE.BoxGeometry(1, 1, 1, 14, 14, 14), base = geo.attributes.position.array.slice();
+  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#a9b2bc', metalness: 1, roughness: .1, clearcoat: 1, envMap: ESTUDIO, envMapIntensity: .75 }));
+  m.castShadow = true; m.scale.setScalar(tam);
+  const p = geo.attributes.position, s = v3(), c = v3();
+  m.userData.fundir = (k, t) => { const a = clamp(k * 2.2), b = suave((k - .25) / .75); for (let i = 0; i < p.count; i++) { c.set(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]); s.copy(c).normalize().multiplyScalar(.64); const cubo = v3(c.x, c.y + .5, c.z), esf = v3(s.x, s.y + .64, s.z), charco = v3(s.x * 2.5, (s.y + .64) * .17, s.z * 2.5); const q = cubo.lerp(esf, a * .7).lerp(charco, b); q.y += Math.sin(q.x * 9 + t * 5) * Math.sin(q.z * 8 - t * 4) * .025 * b; p.setXYZ(i, q.x, q.y, q.z); } p.needsUpdate = true; geo.computeVertexNormals(); };
+  m.userData.fundir(0, 0); return m;
+}
+
+// La piedra de Bolonia: roca gris irregular que puede brillar (emisión azul-blanca + halo + luz)
+function crearPiedra(tam = .07) {
+  const g = new THREE.Group(); const geo = new THREE.IcosahedronGeometry(1, 2); const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const v = v3(p.getX(i), p.getY(i), p.getZ(i)); const n = 1 + (fbm(v.x * 2 + 5, v.z * 2 + v.y) - .5) * .5; p.setXYZ(i, v.x * n * 1.2, v.y * n * .8, v.z * n); } geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: '#6c6e72', roughness: .9, flatShading: true, emissive: '#9fdcff', emissiveIntensity: 0 });
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.scale.setScalar(tam); g.add(m);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#a8e0ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.setScalar(tam * 9); g.add(halo);
+  const luz = new THREE.PointLight('#a8e0ff', 0, 2.2, 2); g.add(luz);
+  g.userData.brillo = (b, t = 0) => { const f = b * (1 + Math.sin(t * 3) * .04); mat.emissiveIntensity = f * 1.1; mat.color.setScalar(lerp(.1, .6, Math.min(b, 1))); halo.visible = b > .02; halo.material.opacity = Math.min(f, 1) * .5; halo.scale.setScalar(tam * (3.2 + f * 1.6)); luz.intensity = f * .45; };
+  g.userData.brillo(0); return g;
+}
+
+// =================== ESCENARIO 1: EL JARDÍN SOLEADO DE TONI ===================
+function crearJardin() {
+  const e = new THREE.Scene(); e.environment = ENTORNO; e.environmentIntensity = .8;
+  const cielo = crearCielo(); e.add(cielo); e.fog = new THREE.FogExp2('#cfe4f5', .006);
+  const sol = new THREE.DirectionalLight('#fff1d6', 3.4); sol.position.copy(SOL).multiplyScalar(20); sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -.0002; sol.shadow.normalBias = .02; const sc = sol.shadow.camera; sc.left = sc.bottom = -6; sc.right = sc.top = 6; sc.far = 60; e.add(sol);
+  const hemiJ = new THREE.HemisphereLight('#a6cdfa', '#6a8a3c', 1.1); e.add(hemiJ);
+  const alt = (x, z) => (fbm(x / 30, z / 30) - .5) * 2 * clamp((Math.hypot(x, z) - 8) / 20) + Math.max(0, Math.hypot(x, z) - 60) * .08;
+  { const g = new THREE.PlaneGeometry(400, 400, 160, 160); g.rotateX(-Math.PI / 2); const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, alt(x, z)); c.set('#5c9a2e').lerp(new THREE.Color('#8fb83e'), clamp(fbm(x / 8, z / 8) * 1.6 - .4)); col.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); const s = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); s.receiveShadow = true; e.add(s); }
+  // hierba en 3D alrededor de la mesa
+  const uT = { value: 0 };
+  { const NB = 70000, hoja = new THREE.BufferGeometry(); hoja.setAttribute('position', new THREE.Float32BufferAttribute([-.025, 0, 0, .025, 0, 0, 0, 1, 0], 3)); hoja.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+    const mH = new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide }); mH.onBeforeCompile = sh => { sh.uniforms.uT = uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float fx = instanceMatrix[3].x, fz = instanceMatrix[3].z; transformed.x += sin(uT*2.3 + fx*3.5 + fz*2.1) * .05 * position.y * position.y;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = vec3(0.,1.,0.);'); };
+    const ins = new THREE.InstancedMesh(hoja, mH, NB), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), cH = new THREE.Color(); for (let i = 0; i < NB; i++) { const a = rnd() * 6.28, r = 1.2 + Math.pow(rnd(), .8) * 14; const x = Math.cos(a) * r, z = Math.sin(a) * r; const s = .07 + rnd() * .13; q.setFromEuler(new THREE.Euler((rnd() - .5) * .6, rnd() * 6.28, (rnd() - .5) * .6)); mm.compose(v3(x, alt(x, z) - .01, z), q, v3(.7 + rnd() * .6, s, 1)); ins.setMatrixAt(i, mm); cH.setHSL(.21 + rnd() * .09, .5 + rnd() * .25, .22 + rnd() * .16); ins.setColorAt(i, cH); } ins.receiveShadow = true; e.add(ins); }
+  // flores
+  { const nF = 2500, p = new Float32Array(nF * 3), cf = new Float32Array(nF * 3); const cols = ['#ffe14a', '#ffffff', '#ff5a5a', '#c78bff'].map(x => new THREE.Color(x)); for (let i = 0; i < nF; i++) { const a = rnd() * 6.28, r = 1.5 + rnd() * 16; const x = Math.cos(a) * r, z = Math.sin(a) * r; p.set([x, alt(x, z) + .12 + rnd() * .06, z], i * 3); const cc = cols[Math.floor(rnd() * 4)]; cf.set([cc.r, cc.g, cc.b], i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(cf, 3)); e.add(new THREE.Points(g, new THREE.PointsMaterial({ size: .05, vertexColors: true, map: BRILLO, transparent: true, depthWrite: false }))); }
+  // casa blanca con contraventanas azules, árboles y valla
+  const caja = (w, h, d, m, x, y, z, padre = e) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre.add(o); return o; };
+  const fach = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#f7f2e8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(160,140,110,${rnd() * .08})`; g.fillRect(rnd() * w, rnd() * h, 3, 3); } for (let c = 0; c < 4; c++) { const x = 40 + c * 120; g.fillStyle = '#2a5a9e'; g.fillRect(x - 22, 70, 18, 90); g.fillRect(x + 64, 70, 18, 90); g.fillStyle = '#2a3440'; g.fillRect(x, 70, 60, 90); g.fillStyle = '#e8e2d4'; g.fillRect(x + 28, 70, 4, 90); } g.fillStyle = '#6a3a1e'; g.fillRect(220, 160, 70, 96); });
+  const casa = new THREE.Group(); casa.position.set(-2, alt(-2, -16), -16); e.add(casa);
+  caja(14, 6, 7, new THREE.MeshStandardMaterial({ map: fach, roughness: .9 }), 0, 3, 0, casa);
+  { const tri = new THREE.Shape(); tri.moveTo(-7.6, 0); tri.lineTo(7.6, 0); tri.lineTo(0, 2.6); const tj = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 7.8, bevelEnabled: false }).translate(0, 0, -3.9), new THREE.MeshStandardMaterial({ color: '#c0542e', roughness: .75 })); tj.position.y = 6; tj.castShadow = true; casa.add(tj); }
+  const arbol = (x, z, s = 1, limones = false) => { const g = new THREE.Group(); g.position.set(x, alt(x, z), z); g.scale.setScalar(s); const tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .18, 1.8, 8).translate(0, .9, 0), new THREE.MeshStandardMaterial({ color: '#6a4a30' })); g.add(tr); for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.7 + rnd() * .4, 12, 10), new THREE.MeshStandardMaterial({ color: new THREE.Color('#3f7a2e').offsetHSL(0, 0, (rnd() - .5) * .1), roughness: .9 })); b.position.set((rnd() - .5) * 1.4, 2.2 + rnd() * .9, (rnd() - .5) * 1.4); g.add(b); } if (limones) for (let i = 0; i < 14; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshStandardMaterial({ color: '#ffd23a', roughness: .5 })); const a = rnd() * 6.28, el = rnd() * 1.2; l.position.set(Math.cos(a) * 1.05, 2.5 + Math.sin(el) * .8, Math.sin(a) * 1.05); g.add(l); } g.traverse(o => { if (o.isMesh) o.castShadow = true; }); e.add(g); };
+  arbol(-7, -6, 1.3, true); arbol(6, -8, 1.5, true); arbol(11, -14, 1.8); arbol(-12, -12, 1.6); arbol(3, -22, 2); arbol(-18, -20, 2.2); arbol(16, -4, 1.4, true);
+  const mValla = new THREE.MeshStandardMaterial({ color: '#f2efe8', roughness: .8 }); for (let i = -10; i <= 10; i++) { caja(.1, 1, .1, mValla, i * .9, .5, -10); } caja(19, .1, .06, mValla, 0, .75, -10); caja(19, .1, .06, mValla, 0, .4, -10);
+  // la mesa de madera con sus cosas
+  const madera = texRelieve(256, 256, (g, w, h, cc) => { g.fillStyle = cc ? '#9a6a3e' : '#808080'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) { g.fillStyle = cc ? 'rgba(40,20,8,.6)' : '#202020'; g.fillRect(0, y, w, 2); } for (let i = 0; i < 300; i++) { g.fillStyle = cc ? `rgba(${rnd() < .5 ? '60,30,10' : '190,140,90'},.18)` : `rgba(${rnd() < .5 ? 60 : 200},0,0,.4)`; g.fillRect(rnd() * w, rnd() * h, 30 + rnd() * 60, 2); } }, 2, 1);
+  const mesa = new THREE.Group(); mesa.position.set(.55, 0, 0); e.add(mesa);
+  const mMad = new THREE.MeshStandardMaterial({ map: madera.col, bumpMap: madera.bump, bumpScale: 1, roughness: .55 });
+  caja(1.8, .06, .9, mMad, 0, .82, 0, mesa); for (const [x, z] of [[-.82, -.38], [.82, -.38], [-.82, .38], [.82, .38]]) caja(.06, .8, .06, mMad, x, .4, z, mesa);
+  // termómetro de laboratorio con escala
+  const termo = new THREE.Group(); termo.position.set(.35, .85, -.24); e.add(termo);
+  const escala = canvasTex(64, 512, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#222'; g.font = 'bold 22px DejaVu Sans'; for (let i = 0; i <= 10; i++) { const y = h - 30 - i * 45; g.fillRect(0, y, i % 2 ? 14 : 26, 3); if (!(i % 2)) g.fillText(String(i * 5), 30, y + 8); } });
+  { const tabla = new THREE.Mesh(new THREE.BoxGeometry(.09, .52, .015), new THREE.MeshStandardMaterial({ map: escala, roughness: .6 })); tabla.position.y = .27; termo.add(tabla); const tubo = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .48, 12), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: .9, roughness: .05, thickness: .01, transparent: true, opacity: .5 })); tubo.position.set(0, .28, .02); termo.add(tubo); const bulbo = new THREE.Mesh(new THREE.SphereGeometry(.022, 12, 10), new THREE.MeshStandardMaterial({ color: '#e0262a', roughness: .3 })); bulbo.position.set(0, .03, .02); termo.add(bulbo); const pie = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .02, 20), new THREE.MeshStandardMaterial({ color: '#333' })); pie.position.y = .01; termo.add(pie); termo.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+  const columna = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, 1, 8).translate(0, .5, 0), new THREE.MeshStandardMaterial({ color: '#e0262a', emissive: '#a01010', emissiveIntensity: .3 })); columna.position.set(0, .05, .02); termo.add(columna);
+  const etiqueta = new THREE.Mesh(new THREE.PlaneGeometry(.5, .16), new THREE.MeshBasicMaterial({ map: texTexto('29,8 °C', 512, 160, '#FFD93B'), transparent: true, depthWrite: false })); etiqueta.position.set(.25, .5, .05); termo.add(etiqueta);
+  // barra de aluminio (entera y partida en dos)
+  const mAlu = new THREE.MeshStandardMaterial({ color: '#c9ced4', metalness: .9, roughness: .32, envMapIntensity: 1.2 });
+  const barra = new THREE.Group(); e.add(barra);
+  const mitades = [-1, 1].map(sg => { const m = new THREE.Mesh(new THREE.BoxGeometry(.26, .035, .05).translate(sg * .13, 0, 0), mAlu); m.castShadow = true; barra.add(m); return m; });
+  const gotaAlu = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#e8ecf0', metalness: 1, roughness: .1, clearcoat: 1, envMap: ESTUDIO })); gotaAlu.scale.set(.03, .012, .022); barra.add(gotaAlu);
+  const migas = [...Array(26)].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .01, .012), mAlu); m.userData = { v: v3((rnd() - .5) * .6, rnd() * .6, (rnd() - .5) * .6), r: v3(rnd(), rnd(), rnd()).multiplyScalar(14) }; barra.add(m); return m; });
+  // galio: uno en la mesa y otro en las manos, con gotas que caen
+  const galioMesa = crearGalio(.12); e.add(galioMesa);
+  const galioMano = crearGalio(.15); e.add(galioMano);
+  const gotas = [...Array(7)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(.012, 12, 8), galioMano.material); m.scale.y = 1.6; e.add(m); return m; });
+  const vapor = [...Array(10)].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#ffb060', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); e.add(s); return s; });
+  const O = { brillo: 0, tono: .72, rim: '#ffe8c0' }; const P = { manos: personaje(e, 'toni_manos', 1.8, O), manosP: personaje(e, 'toni_manos_p', 1.8, O), manosE: personaje(e, 'toni_manos_e', 1.8, O), zap: personaje(e, 'zapatero', 1.8, O), zapF: personaje(e, 'zapatero_feliz', 1.8, O) };
+  const piedraMano = crearPiedra(.068); e.add(piedraMano); const piedraMesa = crearPiedra(.06); e.add(piedraMesa);
+  const TONI = v3(-.75, 0, .15);
+  const cam = new THREE.PerspectiveCamera(40, W / H, .02, 2000);
+  return {
+    escena: e, cam, TONI, galioMesa, termo, barra,
+    // manos: la pose de Toni; fundeMano / fundeMesa: 0..1; termo: altura de la columna (0..1); alu: { modo:'mesa'|'manos', gota:0..1, rotura:-1|segundos }
+    preparar({ tiempo: t, pose = null, fundeMano = -1, fundeMesa = -1, termoK = -1, etiquetaK = 0, alu = null, calor = 0, noche = 0, piedra = null }) {
+      CAMARA = cam; cielo.position.copy(cam.position); uT.value = t;
+      sol.intensity = lerp(3.4, .08, noche); hemiJ.intensity = lerp(1.1, .12, noche); e.environmentIntensity = lerp(.8, .05, noche); e.fog.color.set(noche > .5 ? '#0a1428' : '#cfe4f5');
+      for (const k in P) P[k].visible = false;
+      if (pose) { const p = P[pose]; p.visible = true; p.position.copy(TONI); p.position.y = Math.abs(Math.sin(t * 7)) * .01; mirar(p); }
+      const hacia = cam.position.clone().sub(TONI).setY(0).normalize();
+      const mano = TONI.clone().add(v3(0, .325 * 1.8 + .02, 0)).addScaledVector(hacia, .1);
+      piedraMano.visible = !!(piedra && piedra.mano && pose); if (piedraMano.visible) { piedraMano.position.copy(mano).add(v3(0, .03, 0)).addScaledVector(hacia, .1); piedraMano.rotation.y = t * .3; piedraMano.userData.brillo(piedra.brillo ?? 0, t); }
+      piedraMesa.visible = !!(piedra && piedra.mesa); if (piedraMesa.visible) { piedraMesa.position.set(.35, .9, .05); piedraMesa.rotation.y = .5 + t * .3; piedraMesa.userData.brillo(piedra.brillo ?? 0, t); }
+      galioMano.visible = fundeMano >= 0 && !!pose; if (galioMano.visible) { galioMano.position.copy(mano); galioMano.userData.fundir(fundeMano, t); galioMano.rotation.y = Math.atan2(hacia.x, hacia.z); }
+      gotas.forEach((g, i) => { const on = galioMano.visible && fundeMano > .45; g.visible = on; if (!on) return; const ph = (t * 1.3 + i / gotas.length) % 1; g.position.copy(mano).add(v3((i % 3 - 1) * .03, -.03 - ph * .6, (i % 2 - .5) * .02)); g.scale.setScalar(1 - ph * .3); g.scale.y *= 1.6; });
+      vapor.forEach((s, i) => { s.visible = calor > 0 && galioMano.visible; if (!s.visible) return; const ph = (t * .8 + i / 10) % 1; s.position.copy(mano).add(v3(Math.sin(i * 2.3) * .08, ph * .25, Math.cos(i * 1.7) * .05)); s.scale.setScalar(.06 + ph * .08); s.material.opacity = calor * (1 - ph) * .5; });
+      galioMesa.visible = fundeMesa >= 0; if (galioMesa.visible) { galioMesa.position.set(.35, .85, .05); galioMesa.userData.fundir(fundeMesa, t); galioMesa.rotation.y = .5 + (fundeMesa <= 0 ? t * .3 : 0); }
+      termo.visible = termoK >= 0; if (termo.visible) { columna.scale.y = lerp(.08, .42, termoK); etiqueta.material.opacity = etiquetaK; etiqueta.scale.setScalar(lerp(.6, 1, salida(etiquetaK))); etiqueta.lookAt(cam.position); }
+      barra.visible = !!alu;
+      if (alu) {
+        const rot = alu.rotura ?? -1;
+        if (alu.modo === 'mesa') { barra.position.set(.3, .868, .08); barra.rotation.set(0, .3, 0); }
+        else { barra.position.copy(TONI).add(v3(0, .69, 0)).addScaledVector(hacia, .12); barra.rotation.set(0, Math.atan2(hacia.x, hacia.z), 0); }
+        mitades.forEach((m, i) => { const sg = i ? 1 : -1, k = rot < 0 ? 0 : salida(rot * 4); m.rotation.z = sg * k * .55; m.position.set(sg * k * .02, k * .02, 0); });
+        gotaAlu.visible = alu.gota > 0 && rot < 0; gotaAlu.position.set(0, .017, 0); gotaAlu.scale.set(.032 * alu.gota, .012 * alu.gota, .022 * alu.gota);
+        mitades.forEach(m => m.material.color.set(alu.gota > .8 ? '#b8bcc0' : '#c9ced4'));
+        migas.forEach(m => { const on = rot >= 0 && rot < 2; m.visible = on; if (!on) return; const u = m.userData; m.position.set(u.v.x * rot * .3, u.v.y * rot * .3 - 1.2 * rot * rot, u.v.z * rot * .3); m.rotation.set(u.r.x * rot, u.r.y * rot, u.r.z * rot); });
+      }
+    },
+  };
+}
+
+// =================== ESCENARIO 2: DENTRO DE LA PIEDRA (huecos y canicas de luz) ===================
+function crearAtomos() {
+  const e = new THREE.Scene(); e.environment = ESTUDIO;
+  const fondo = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { sol: { value: 0 } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'uniform float sol; varying vec3 p; void main(){ vec3 d = normalize(p); float k = clamp(d.y*.5+.5,0.,1.); vec3 noc = mix(vec3(.01,.02,.08), vec3(.06,.12,.32), pow(k,2.)); vec3 dia = mix(vec3(.2,.14,.06), vec3(.95,.72,.3), pow(k,2.)); gl_FragColor = vec4(mix(noc, dia, sol),1.); }' }));
+  fondo.material.userData.sinProf = true; e.add(fondo);
+  e.add(new THREE.HemisphereLight('#bcd4ff', '#202840', .7));
+  const key = new THREE.DirectionalLight('#ffffff', 2.2); key.position.set(4, 8, 6); e.add(key);
+  const rim = new THREE.DirectionalLight('#7fb0ff', 2.2); rim.position.set(-6, 3, -6); e.add(rim);
+  // la red cristalina: losas grises con huecos (anillos oscuros)
+  const mRoca = new THREE.MeshStandardMaterial({ color: '#7a7e88', roughness: .6, metalness: .2 }), mHueco = new THREE.MeshStandardMaterial({ color: '#0a0c14', roughness: .9 });
+  const red = new THREE.Group(); red.rotation.x = -.9; e.add(red);
+  const huecos = []; for (let x = -3; x <= 3; x++) for (let y = -4; y <= 4; y++) { const px = x * 1.25 + (y % 2) * .62, py = y * 1.1; const losa = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .3, 6), mRoca); losa.rotation.x = Math.PI / 2; losa.position.set(px, py, 0); red.add(losa); const ag = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .32, 20), mHueco); ag.rotation.x = Math.PI / 2; ag.position.set(px, py, .01); red.add(ag); huecos.push({ p: v3(px, py, .16), f: rnd() }); }
+  huecos.sort((a, b) => a.f - b.f);
+  // canicas de luz (electrones) y chispazos
+  const mCan = new THREE.MeshStandardMaterial({ color: '#fff2a0', emissive: '#ffd84a', emissiveIntensity: 2.2, roughness: .3 });
+  const canicas = huecos.map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), mCan); red.add(m); return m; });
+  const chispas = huecos.map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#bfe8ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); red.add(s); return s; });
+  const rayos = [...Array(8)].map((_, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 8), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(-3 + i * .9, 2, 5); m.rotation.set(.6, 0, -.4); e.add(m); return m; });
+  const cam = new THREE.PerspectiveCamera(40, W / H, .1, 300);
+  return {
+    escena: e, cam,
+    // carga: 0..1 las canicas entran en sus huecos; libera: 0..1 salen una a una con chispazo
+    preparar({ tiempo: t, carga = 0, libera = 0, sol = 0 }) {
+      CAMARA = cam; fondo.material.uniforms.sol.value = sol;
+      rayos.forEach((r, i) => { r.visible = sol > .05; r.material.opacity = sol * (.25 + Math.sin(t * 3 + i) * .08); });
+      const n = huecos.length;
+      canicas.forEach((c, i) => { const h = huecos[i].p; const kin = clamp(carga * 1.6 - i / n * .9); const kout = clamp(libera * 1.4 - i / n * .9);
+        if (kin <= 0) { c.visible = false; chispas[i].visible = false; return; }
+        c.visible = kout < 1; const ent = salida(kin); const desde = h.clone().add(v3(-4, 6, 6));
+        c.position.lerpVectors(desde, h, ent); if (ent >= 1) c.position.z = h.z + Math.sin(t * 9 + i) * .03;
+        if (kout > 0) { c.position.copy(h).add(v3(0, 0, kout * 3)); c.scale.setScalar(1 - kout); }
+        else c.scale.setScalar(1);
+        const sp = chispas[i]; const kc = kout > 0 && kout < 1 ? 1 - Math.abs(kout - .25) * 2.6 : 0; sp.visible = kc > 0; if (sp.visible) { sp.position.copy(h).add(v3(0, 0, .5 + kout)); sp.scale.setScalar(1.6 + kc * 2.2); sp.material.opacity = kc; } });
+    },
+  };
+}
+
+// =================== ESCENARIO 3: EL DESPACHO DEL SIGLO XIX (Mendeléiev 1871 / Lecoq 1875) ===================
+function crearDespacho() {
+  const e = new THREE.Scene(); e.environment = ENTORNO; e.environmentIntensity = .35;
+  const caja = (w, h, d, m, x, y, z, padre = e) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre.add(o); return o; };
+  const tablas = texRelieve(256, 256, (g, w, h, cc) => { g.fillStyle = cc ? '#7a4a28' : '#808080'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { g.fillStyle = cc ? `rgba(${rnd() < .5 ? '40,20,8' : '150,100,60'},.3)` : `rgb(${rnd() < .5 ? 90 : 170},0,0)`; g.fillRect(x + 1, 0, 30, h); g.fillStyle = cc ? 'rgba(20,10,4,.7)' : '#202020'; g.fillRect(x, 0, 2, h); } }, 6, 6);
+  caja(10, .1, 9, new THREE.MeshStandardMaterial({ map: tablas.col, bumpMap: tablas.bump, bumpScale: 1, roughness: .5 }), 0, -.05, 0);
+  const papel = c => canvasTex(256, 256, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { g.beginPath(); g.arc(x + 32, y + 32, 14, 0, 7); g.stroke(); } for (let i = 0; i < 2000; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * .05})`; g.fillRect(rnd() * w, rnd() * h, 3, 3); } }, 4, 2);
+  const papelA = papel('#5f8a68'), papelB = papel('#6a82b0'); const mPared = new THREE.MeshStandardMaterial({ map: papelA, roughness: .9 });
+  caja(10, 4.5, .2, mPared, 0, 2.25, -4.1); caja(.2, 4.5, 9, mPared, 4.6, 2.25, 0);
+  // pared izquierda con ventana grande por la que entra el sol
+  caja(.2, 4.5, 3.4, mPared, -4.6, 2.25, -2.8); caja(.2, 4.5, 3.4, mPared, -4.6, 2.25, 2.8); caja(.2, 1, 2.2, mPared, -4.6, .5, 0); caja(.2, .8, 2.2, mPared, -4.6, 4.1, 0);
+  const marco = new THREE.MeshStandardMaterial({ color: '#f2ece0' }); caja(.25, 2.8, .12, marco, -4.6, 2.4, 0); caja(.25, .12, 2.2, marco, -4.6, 2.4, 0);
+  const cielo = new THREE.Mesh(new THREE.PlaneGeometry(4, 3.2), new THREE.MeshBasicMaterial({ color: '#cfe6ff' })); cielo.position.set(-4.9, 2.4, 0); cielo.rotation.y = Math.PI / 2; e.add(cielo);
+  const sol = new THREE.DirectionalLight('#fff0d0', 4); sol.position.set(-9, 6.5, 1.5); sol.target.position.set(0, 0, -1); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); const sc = sol.shadow.camera; sc.left = sc.bottom = -6; sc.right = sc.top = 6; sc.far = 30; e.add(sol, sol.target);
+  e.add(new THREE.HemisphereLight('#ffe8c8', '#7a5a40', 1.3));
+  const relleno = new THREE.PointLight('#ffd8a0', 16, 14, 1.3); relleno.position.set(1, 3, 2); e.add(relleno);
+  // haz de luz con polvo
+  const haz = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.9, 7, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff0d0', transparent: true, opacity: .06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); haz.position.set(-1.5, 1.6, -.4); haz.lookAt(-9, 6.5, 1.5); haz.rotateX(Math.PI / 2); e.add(haz);
+  const pp = []; for (let i = 0; i < 400; i++) pp.push(-4 + rnd() * 5, rnd() * 3.5, -2 + rnd() * 3);
+  const polvo = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)), new THREE.PointsMaterial({ color: '#fff0d0', size: .02, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, map: BRILLO })); e.add(polvo);
+  // DECORADO A: pizarra con la tabla periódica y el hueco del "?"
+  const A = new THREE.Group(), B = new THREE.Group(); e.add(A, B);
+  const pizarraTex = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#1e3a2c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * .04})`; g.fillRect(rnd() * w, rnd() * h, 3, 2); } g.strokeStyle = 'rgba(240,240,230,.8)'; g.fillStyle = 'rgba(240,240,230,.9)'; g.lineWidth = 3; g.font = 'bold 34px DejaVu Serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const filas = [['H', '', '', '', '', '', ''], ['Li', 'Be', 'B', 'C', 'N', 'O', 'F'], ['Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl'], ['K', 'Ca', '', 'Ti', 'V', 'Cr', 'Mn'], ['Cu', 'Zn', '?', '?', 'As', 'Se', 'Br']]; filas.forEach((f, r) => f.forEach((s, c) => { const x = 140 + c * 120, y = 60 + r * 90; g.strokeRect(x - 54, y - 38, 108, 76); if (s && s !== '?') g.fillText(s, x, y); })); g.font = 'italic 30px DejaVu Serif'; g.fillText('Д. Менделеев  1871', 760, 480); });
+  const pizarra = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), new THREE.MeshStandardMaterial({ map: pizarraTex, roughness: .9 })); pizarra.position.set(.6, 2.3, -3.98); A.add(pizarra);
+  caja(4.6, .12, .12, new THREE.MeshStandardMaterial({ color: '#6a4a2a' }), .6, 1.15, -3.95, A);
+  const hueco = new THREE.Mesh(new THREE.PlaneGeometry(.46, .34), new THREE.MeshBasicMaterial({ map: texTexto('?', 160, 120, '#FFD93B', '900 100px Mont', null), transparent: true })); hueco.position.set(.6 + (380 - 512) / 1024 * 4.4, 2.3 - (420 - 256) / 512 * 2.2, -3.96); A.add(hueco);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#ffd93b', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); halo.position.copy(hueco.position).add(v3(0, 0, .05)); A.add(halo);
+  // escritorio con papeles y libros
+  const mMad = new THREE.MeshStandardMaterial({ color: '#5a3420', roughness: .5 });
+  caja(1.8, .08, .9, mMad, 2.6, .8, -2.6, A); caja(1.7, .76, .8, mMad, 2.6, .38, -2.6, A);
+  for (let i = 0; i < 5; i++) caja(.3, .06 + rnd() * .04, .22, new THREE.MeshStandardMaterial({ color: ['#8a2a2a', '#2a4a7a', '#3a5a2a', '#6a4a2a', '#2a2a2a'][i] }), 2.1 + (i % 3) * .05, .86 + i * .07, -2.7, A);
+  for (let i = 0; i < 6; i++) { const h2 = new THREE.Mesh(new THREE.PlaneGeometry(.25, .33), new THREE.MeshStandardMaterial({ color: '#f2ead6', side: THREE.DoubleSide })); h2.rotation.set(-Math.PI / 2, 0, (rnd() - .5) * .8); h2.position.set(2.8 + (rnd() - .5) * .6, .85 + i * .002, -2.5 + (rnd() - .5) * .3); A.add(h2); }
+  // DECORADO B: laboratorio de Lecoq, estanterías con frascos y espectroscopio con dos rayas violetas
+  for (let f = 0; f < 3; f++) { caja(.35, .05, 3.6, mMad, 4.3, 1.2 + f * .7, -1.6, B); for (let i = 0; i < 9; i++) { const c = ['#4ab0ff', '#ff6a4a', '#6aff8a', '#ffd23a', '#c78bff'][Math.floor(rnd() * 5)]; const fr = new THREE.Mesh(new THREE.CylinderGeometry(.06 + rnd() * .04, .08, .2 + rnd() * .2, 14), new THREE.MeshPhysicalMaterial({ color: c, transmission: .6, roughness: .1, transparent: true, opacity: .8, emissive: c, emissiveIntensity: .15 })); fr.position.set(4.25, 1.35 + f * .7, -3.2 + i * .38); B.add(fr); } }
+  caja(2, .08, .9, mMad, 0, .85, -2.4, B); caja(1.9, .8, .8, mMad, 0, .41, -2.4, B);
+  const laton = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: .9, roughness: .3 });
+  { const g = new THREE.Group(); g.position.set(0, .89, -2.4); B.add(g); const pie = new THREE.Mesh(new THREE.CylinderGeometry(.04, .07, .35, 12), laton); pie.position.y = .17; g.add(pie); const disco = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .06, 24), laton); disco.position.y = .36; g.add(disco); for (const a of [0, 2.2, -2.2]) { const tubo = new THREE.Mesh(new THREE.CylinderGeometry(.03, .035, .5, 12), laton); tubo.rotation.z = Math.PI / 2; tubo.position.set(Math.cos(a) * .3, .42, Math.sin(a) * .3); tubo.rotation.y = -a; g.add(tubo); } const prisma = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .1, 3), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: .9, roughness: 0 })); prisma.position.y = .44; g.add(prisma); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+  const llama = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#4a8aff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); llama.position.set(.55, 1.05, -2.3); llama.scale.set(.12, .25, 1); B.add(llama);
+  const espectro = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .5), new THREE.MeshBasicMaterial({ map: canvasTex(512, 180, (g, w, h) => { g.fillStyle = '#05060a'; g.fillRect(0, 0, w, h); for (const x of [96, 128]) { const gr = g.createLinearGradient(x - 8, 0, x + 8, 0); gr.addColorStop(0, 'rgba(140,60,255,0)'); gr.addColorStop(.5, 'rgba(170,90,255,1)'); gr.addColorStop(1, 'rgba(140,60,255,0)'); g.fillStyle = gr; g.fillRect(x - 8, 10, 16, h - 20); } g.fillStyle = '#c8b8ff'; g.font = 'bold 34px DejaVu Sans'; g.fillText('Ga', 300, 104); }) })); espectro.position.set(-1.1, 2.4, -3.98); B.add(espectro);
+  const marcoEsp = caja(1.5, .6, .04, laton, -1.1, 2.4, -4.01, B);
+  // la carta de Mendeléiev que vuela hasta Lecoq
+  const carta = new THREE.Mesh(new THREE.PlaneGeometry(.42, .3), new THREE.MeshStandardMaterial({ map: canvasTex(256, 180, (g, w, h) => { g.fillStyle = '#f6efdc'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8a2a2a'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#2a2a4a'; g.font = 'italic 26px DejaVu Serif'; g.fillText('5,9 g/cm³ !', 40, 80); g.font = 'italic 20px DejaVu Serif'; g.fillText('— Mendeléiev', 90, 140); }), side: THREE.DoubleSide })); carta.castShadow = true; e.add(carta);
+  espectro.visible = false; marcoEsp.visible = false; llama.visible = false;
+  // horno de ladrillo con la boca al rojo
+  const ladrillo = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a3a2a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) for (let x = (y / 32 % 2) * 32; x < w; x += 64) { g.fillStyle = `hsl(12,${40 + rnd() * 15}%,${30 + rnd() * 10}%)`; g.fillRect(x + 2, y + 2, 60, 28); } }, 2, 2);
+  const horno = new THREE.Group(); horno.position.set(-3.2, 0, -3.2); e.add(horno);
+  caja(1.8, 1.6, 1.4, new THREE.MeshStandardMaterial({ map: ladrillo, roughness: .9 }), 0, .8, 0, horno); { const cup = new THREE.Mesh(new THREE.SphereGeometry(.9, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ map: ladrillo, roughness: .9 })); cup.position.y = 1.6; cup.scale.set(1, .7, .78); horno.add(cup); }
+  const boca = new THREE.Mesh(new THREE.CircleGeometry(.42, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#ffa040' })); boca.position.set(0, .5, .71); horno.add(boca);
+  const fuego = new THREE.PointLight('#ff8a30', 10, 6, 1.5); fuego.position.set(0, .7, 1.1); horno.add(fuego);
+  // velas (se apagan de golpe en el momento espectacular)
+  const velas = []; for (const [x, z] of [[1.6, -2.3], [-2.2, -2.2], [2.9, -.8], [-1.6, -1.0]]) { const v = new THREE.Group(); v.position.set(x, x > 2 ? 1.25 : .9, z); e.add(v); const c = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .22, 10).translate(0, .11, 0), new THREE.MeshStandardMaterial({ color: '#f4ecd0' })); v.add(c); const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#ffb84a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); fl.position.y = .27; fl.scale.set(.12, .2, 1); v.add(fl); const pl = new THREE.PointLight('#ffb050', 2.2, 4, 1.6); pl.position.y = .3; v.add(pl); velas.push({ fl, pl }); }
+  // piedra en el alféizar de la ventana
+  const piedraV = crearPiedra(.09); piedraV.position.set(-4.35, 1.08, 0); e.add(piedraV); caja(.5, .06, 1.2, marco, -4.4, 1.0, 0);
+  // libro de recetas abierto en la mesa
+  const libro = new THREE.Group(); libro.position.set(-.55, .9, -2.25); e.add(libro);
+  const pag = canvasTex(512, 320, (g, w, h) => { g.fillStyle = '#efe2bf'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a3a1a'; g.font = 'italic 34px DejaVu Serif'; g.fillText('Phosphorus', 40, 60); g.fillText('Bononiensis', 40, 100); g.font = 'italic 20px DejaVu Serif'; for (let i = 0; i < 7; i++) g.fillRect(40 + (i % 2) * 8, 140 + i * 22, 180 - (i % 3) * 20, 3); for (let i = 0; i < 9; i++) g.fillRect(290, 60 + i * 26, 170 - (i % 3) * 30, 3); g.strokeStyle = '#5a3a1a'; g.lineWidth = 3; g.beginPath(); g.arc(370, 260, 26, 0, 7); g.stroke(); });
+  const hojas = new THREE.Mesh(new THREE.PlaneGeometry(.7, .44), new THREE.MeshStandardMaterial({ map: pag, roughness: .9 })); hojas.rotation.x = -Math.PI / 2 + .25; hojas.position.y = .03; libro.add(hojas); caja(.74, .04, .48, new THREE.MeshStandardMaterial({ color: '#6a2a1a' }), 0, .0, 0, libro);
+  // calendario de pared
+  let anioCal = -1; const calTex = canvasTex(256, 320, () => {}); const pintaCal = anio => { const c = calTex.userData.canvas, g = c.getContext('2d'); g.fillStyle = '#f7f1e1'; g.fillRect(0, 0, 256, 320); g.fillStyle = '#b3262e'; g.fillRect(0, 0, 256, 70); g.fillStyle = '#fff'; g.font = '900 44px Mont'; g.textAlign = 'center'; g.fillText('AÑO', 128, 52); g.fillStyle = '#2a2a2a'; g.font = '900 86px Mont'; g.fillText(String(anio), 128, 210); calTex.needsUpdate = true; };
+  const cal = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.0), new THREE.MeshStandardMaterial({ map: calTex, roughness: .9 })); cal.position.set(1.6, 2.3, -3.98); e.add(cal);
+  const P = { zap: personaje(e, 'zapatero', 1.8, { tono: .95 }), zapS: personaje(e, 'zapatero_susto', 1.8, { tono: .95 }), zapF: personaje(e, 'zapatero_feliz', 1.8, { tono: .95 }), alq: personaje(e, 'alquimista', 1.8, { tono: .95 }), alq2: personaje(e, 'alquimista2', 1.8, { tono: .95 }) };
+  const cam = new THREE.PerspectiveCamera(40, W / H, .05, 200);
+  return {
+    escena: e, cam, hueco,
+    preparar({ tiempo: t, decorado = 'B', quien = null, pos = v3(0, 0, -2.6), cartaK = -1, interrogacion = 0, noche = 0, velasOn = 1, brilloPiedra = 0, anio = 1602, hornoOn = 1, libroOn = false }) {
+      CAMARA = cam; A.visible = decorado === 'A'; B.visible = decorado === 'B';
+      sol.intensity = lerp(4, 0, noche); haz.visible = noche < .5; polvo.visible = noche < .5; cielo.material.color.set(noche > .5 ? '#0c1630' : '#cfe6ff'); relleno.intensity = lerp(16, 1.5, noche) * (noche > .5 ? velasOn : 1);
+      e.environmentIntensity = lerp(.35, .03, noche);
+      velas.forEach((v, i) => { const on = velasOn * (noche > .5 ? 1 : .4); v.fl.visible = on > .02; v.fl.material.opacity = on; v.fl.scale.set(.12, .2 + Math.sin(t * 17 + i) * .02, 1); v.pl.intensity = 2.2 * on; });
+      piedraV.userData.brillo(brilloPiedra, t); boca.visible = hornoOn > 0; fuego.intensity = 10 * hornoOn * (1 + Math.sin(t * 13) * .1);
+      libro.visible = libroOn; if (anio !== anioCal) { anioCal = anio; pintaCal(anio); }
+      mPared.map = decorado === 'A' ? papelA : papelB;
+      polvo.rotation.y = t * .02; llama.scale.set(.12 + Math.sin(t * 20) * .01, .25 + Math.sin(t * 17) * .03, 1);
+      for (const k in P) P[k].visible = false; if (quien) { P[quien].visible = true; P[quien].position.copy(pos); mirar(P[quien]); }
+      halo.scale.setScalar(.6 + interrogacion * .5 + Math.sin(t * 6) * .05 * interrogacion); halo.material.opacity = interrogacion * .9; hueco.scale.setScalar(1 + interrogacion * .25);
+      carta.visible = cartaK >= 0; if (carta.visible) { const k = salida(cartaK); const a = v3(-4.4, 2.6, 0), b = pos.clone().add(v3(.32, 1.06, .25)); carta.position.lerpVectors(a, b, k); carta.position.y += Math.sin(k * Math.PI) * .6; carta.rotation.set(Math.sin(t * 6) * .3 * (1 - k), t * 4 * (1 - k), Math.sin(t * 5) * .4 * (1 - k)); if (k >= 1) carta.lookAt(cam.position); }
+    },
+  };
+}
+
+
+// =================== PERSONAJES EN 3D (dibujo animado: sombreado toon + contorno azul marino) ===================
+const INK3 = '#1F2A44';
+const rampa = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 1; const g = c.getContext('2d'); ['#7c7c7c', '#b4b4b4', '#e6e6e6', '#ffffff'].forEach((x, i) => { g.fillStyle = x; g.fillRect(i, 0, 1, 1); }); const t = new THREE.CanvasTexture(c); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; })();
+function conContorno(m, grosor = .012) { const o = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: INK3, side: THREE.BackSide })); o.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${grosor.toFixed(4)};`); }; o.material.customProgramCacheKey = () => 'tinta' + grosor; o.userData.contorno = true; m.add(o); m.castShadow = true; return m; }
+// textura equirectangular de la cabeza (2048 px = 360°): pelo + cara
+function texCabeza(expr, o) {
+  return canvasTex(2048, 1024, (g, w, h) => {
+    const D = w / 360, cx = w * .25, cy = h / 2, X = a => cx + a * D, Y = b => cy - b * D;
+    g.fillStyle = o.piel; g.fillRect(0, 0, w, h);
+    g.fillStyle = o.pelo; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0);
+    for (let i = 360; i >= 0; i -= 2) { const a = i - 90; const d = Math.abs(((a + 180) % 360 + 360) % 360 - 180);
+      let lat = d < 70 ? 30 - 6 * Math.exp(-Math.pow(a / 8, 2)) + 5 * Math.exp(-Math.pow((Math.abs(a) - 22) / 14, 2)) : lerp(30, o.peloLargo ? -40 : -6, suave((d - 70) / 60));
+      if (o.gorro && d < 70) lat = 34; g.lineTo(X(a), Y(lat)); }
+    g.closePath(); g.fill();
+    g.strokeStyle = INK3; g.fillStyle = INK3; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.fillStyle = o.resfriado ? 'rgba(240,120,110,.6)' : 'rgba(246,160,150,.55)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(X(s * 30), Y(-9), 6 * D, 3 * D, 0, 0, 7); g.fill(); }
+    const ex = o.gafas ? 19 : 15;
+    if (o.gafas) { g.lineWidth = 2 * D; for (const s of [-1, 1]) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(X(s * ex), Y(0), 11 * D, 0, 7); g.fill(); g.stroke(); } g.beginPath(); g.moveTo(X(-8), Y(0)); g.lineTo(X(8), Y(0)); g.stroke(); }
+    g.fillStyle = INK3;
+    for (const s of [-1, 1]) {
+      if (expr === 'eureka') { g.lineWidth = 2 * D; g.beginPath(); g.arc(X(s * ex), Y(-2), 4.5 * D, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+      else { const ry = expr === 'sorprendido' ? 6 : 5; if (o.gafas || expr === 'sorprendido') { g.lineWidth = 1.1 * D; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(X(s * ex), Y(0), 5 * D, ry * 1.25 * D, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = INK3; }
+        g.beginPath(); g.ellipse(X(s * ex), Y(0), 3 * D, 3.3 * D, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X(s * ex + 1), Y(1.2), .8 * D, 0, 7); g.fill(); g.fillStyle = INK3;
+        if (expr === 'cansado') { g.fillStyle = o.piel; g.fillRect(X(s * ex) - 7 * D, Y(9), 14 * D, 9 * D); g.lineWidth = 1.6 * D; g.beginPath(); g.moveTo(X(s * ex - 5.5), Y(0.2)); g.lineTo(X(s * ex + 5.5), Y(0.2)); g.stroke(); g.fillStyle = INK3; } }
+    }
+    g.lineWidth = 2 * D; for (const s of [-1, 1]) { const sube = expr === 'sorprendido' ? 3 : expr === 'preocupado' || expr === 'cansado' ? 0 : 1; g.beginPath(); if (expr === 'preocupado' || expr === 'cansado') { g.moveTo(X(s * (ex - 9)), Y(15)); g.lineTo(X(s * (ex + 5)), Y(11)); } else { g.moveTo(X(s * (ex - 7)), Y(14 + sube)); g.quadraticCurveTo(X(s * ex), Y(18 + sube), X(s * (ex + 7)), Y(14 + sube)); } g.stroke(); }
+    if (o.resfriado) { g.fillStyle = '#E86A5E'; g.beginPath(); g.ellipse(X(0), Y(-6), 4.5 * D, 3.6 * D, 0, 0, 7); g.fill(); g.lineWidth = 1 * D; g.stroke(); g.fillStyle = INK3; }
+    if (o.bigote) { g.fillStyle = o.pelo; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(0), Y(-11)); g.quadraticCurveTo(X(s * 7), Y(-8), X(s * 12), Y(-13)); g.quadraticCurveTo(X(s * 7), Y(-12.5), X(0), Y(-13)); g.fill(); } g.fillStyle = INK3; }
+    const mb = o.bigote ? -4 : 0;
+    if (expr === 'sorprendido') { g.beginPath(); g.ellipse(X(0), Y(-16 + mb), 3 * D, 4.4 * D, 0, 0, 7); g.fill(); }
+    else if (expr === 'eureka') { g.beginPath(); g.moveTo(X(-9), Y(-12 + mb)); g.quadraticCurveTo(X(0), Y(-26 + mb), X(9), Y(-12 + mb)); g.closePath(); g.fill(); g.fillStyle = '#E8636B'; g.beginPath(); g.ellipse(X(0), Y(-19 + mb), 4 * D, 2 * D, 0, 0, 7); g.fill(); }
+    else if (expr === 'cansado' || expr === 'preocupado') { g.lineWidth = 1.8 * D; g.beginPath(); g.moveTo(X(-5), Y(-16 + mb)); g.quadraticCurveTo(X(0), Y(-13 + mb), X(5), Y(-16 + mb)); g.stroke(); }
+    else { g.lineWidth = 1.8 * D; g.beginPath(); g.moveTo(X(-5), Y(-14 + mb)); g.quadraticCurveTo(X(0), Y(-17 + mb), X(5), Y(-14 + mb)); g.stroke(); }
+  });
+}
+function crearPersona3D(op = {}) {
+  const o = Object.assign({ piel: '#FFEFDA', pelo: '#3E2A20', camisa: '#F7F7F2', pant: '#3C4A63', gafas: true, corbata: '#5B8BD9', bolsillo: true, piernas: true, peloLargo: false, gorro: null, bigote: false, resfriado: false, rizos: false }, op);
+  const raiz = new THREE.Group(), cuerpo = new THREE.Group(); raiz.add(cuerpo);
+  const mats = []; const toon = (color, extra = {}) => { const m = new THREE.MeshToonMaterial({ color, gradientMap: rampa, ...extra }); m.userData.base = m.color.clone(); mats.push(m); return m; };
+  const mCam = toon(o.camisa), mPiel = toon(o.piel);
+  if (o.piernas) { const mPant = toon(o.pant), mZap = toon('#2B2B2B');
+    for (const s of [-1, 1]) { const curva = new THREE.CatmullRomCurve3([v3(s * .06, .42, 0), v3(s * .065, .22, 0), v3(s * .085, .05, 0)]); cuerpo.add(conContorno(new THREE.Mesh(new THREE.TubeGeometry(curva, 12, .03, 12), mPant), .009)); const z = conContorno(new THREE.Mesh(new THREE.SphereGeometry(.06, 20, 12), mZap), .009); z.scale.set(1, .42, 1.35); z.position.set(s * .095, .028, .025); cuerpo.add(z); } }
+  const torso = conContorno(new THREE.Mesh(new THREE.LatheGeometry([[0, -.18], [.15, -.18], [.163, -.17], [.166, -.15], [.135, .15], [.125, .175], [.1, .185], [0, .19]].map(p => new THREE.Vector2(p[0], p[1])), 48), mCam), .011); torso.scale.z = .68; torso.position.y = .56; cuerpo.add(torso);
+  if (o.corbata) { const c = conContorno(new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), toon(o.corbata)), .25); c.scale.set(.032, .14, .01); c.position.set(0, .6, .1); c.rotation.x = -.06; cuerpo.add(c); }
+  else { for (let i = 0; i < 3; i++) { const b = conContorno(new THREE.Mesh(new THREE.SphereGeometry(.012, 10, 8), toon('#d8d0c0')), .004); b.position.set(0, .68 - i * .08, .1 + i * .004); cuerpo.add(b); } const cue = conContorno(new THREE.Mesh(new THREE.TorusGeometry(.07, .02, 8, 24), mCam), .006); cue.rotation.x = Math.PI / 2; cue.position.y = .74; cuerpo.add(cue); }
+  if (o.bolsillo) { const b = conContorno(new THREE.Mesh(new THREE.BoxGeometry(.05, .055, .012), toon('#E6E1D8')), .005); b.position.set(.08, .63, .095); b.rotation.y = .25; cuerpo.add(b); for (const dx of [-.01, .01]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.0055, .0055, .05, 6), toon('#D9534F')); p.position.set(.08 + dx, .67, .1); cuerpo.add(p); } }
+  const cuello = new THREE.Mesh(new THREE.CylinderGeometry(.035, .04, .1, 12), mPiel); cuello.position.y = .74; cuerpo.add(cuello);
+  const cabeza = new THREE.Group(); cabeza.position.y = .99; cuerpo.add(cabeza);
+  const texs = {}; for (const ex of ['neutral', 'sorprendido', 'eureka', 'preocupado', 'cansado']) texs[ex] = texCabeza(ex, o);
+  const mCab = toon('#ffffff', { map: texs.neutral }); mCab.userData.base.setScalar(1.15);
+  const craneo = conContorno(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), mCab), .065); craneo.scale.set(.2, .245, .17); cabeza.add(craneo);
+  if (o.rizos) { const mPelo = toon(o.pelo); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const r = conContorno(new THREE.Mesh(new THREE.SphereGeometry(.055, 14, 10), mPelo), .01); r.position.set(s * (.185 + (i % 2) * .02), -.02 - i * .07, -.04 - (i % 2) * .03); cabeza.add(r); } for (let i = 0; i < 5; i++) { const r = conContorno(new THREE.Mesh(new THREE.SphereGeometry(.06, 14, 10), mPelo), .01); r.position.set((i - 2) * .07, -.1 - Math.abs(i - 2) * .02, -.16); cabeza.add(r); } }
+  if (o.gorro) { const gm = toon(o.gorro); const gor = new THREE.Group(); gor.position.set(0, .17, -.01); gor.rotation.set(-.25, 0, -.35); cabeza.add(gor); const cono = conContorno(new THREE.Mesh(new THREE.ConeGeometry(.19, .4, 32, 1, true), gm), .01); cono.position.y = .16; cono.material.side = THREE.DoubleSide; gor.add(cono); const borde = conContorno(new THREE.Mesh(new THREE.TorusGeometry(.18, .035, 10, 32), toon('#f4efe6')), .008); borde.rotation.x = Math.PI / 2; borde.position.y = -.03; gor.add(borde); const bola = conContorno(new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10), toon('#f4efe6')), .008); bola.position.y = .37; gor.add(bola); }
+  const brazos = [-1, 1].map(s => { const mano = conContorno(new THREE.Mesh(new THREE.SphereGeometry(.042, 18, 12), mPiel), .009); cuerpo.add(mano); return { s, malla: null, mano }; });
+  function ponerBrazo(b, pts) { if (b.malla) { cuerpo.remove(b.malla); b.malla.geometry.dispose(); } b.malla = conContorno(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, .024, 10), mCam), .009); cuerpo.add(b.malla); b.mano.position.copy(pts[pts.length - 1]); }
+  const H0 = s => v3(s * .12, .7, 0);
+  const POSES = {
+    reposo: s => [H0(s), v3(s * .19, .55, .01), v3(s * .2, .4, .03)],
+    sujeta: s => [H0(s), v3(s * .17, .56, .08), v3(s * .045, .5, .15)],
+    arriba: s => [H0(s), v3(s * .22, .86, .02), v3(s * .2, 1.12, .04)],
+    manosCara: s => [H0(s), v3(s * .2, .7, .1), v3(s * .2, .95, .12)],
+    corazon: s => s > 0 ? [H0(s), v3(s * .19, .55, .01), v3(s * .2, .4, .03)] : [H0(s), v3(-.17, .56, .12), v3(-.04, .64, .14)],
+    cama: s => [H0(s), v3(s * .18, .55, .08), v3(s * .1, .48, .22)],
+    senala: s => s > 0 ? [H0(s), v3(.2, .72, .15), v3(.22, .8, .36)] : [H0(s), v3(-.18, .55, .08), v3(-.1, .48, .22)],
+  };
+  let poseAct = '';
+  raiz.userData = {
+    pose(nombre, expr = 'neutral', t = 0, bote = true) { if (nombre !== poseAct) { brazos.forEach(b => ponerBrazo(b, POSES[nombre](b.s))); poseAct = nombre; } mCab.map = texs[expr]; cuerpo.position.y = bote ? Math.abs(Math.sin(t * 6)) * .01 : 0; cabeza.rotation.z = Math.sin(t * 1.3) * .05; cabeza.rotation.x = Math.sin(t * .9) * .03; },
+    luz(k) { mats.forEach(m => m.color.copy(m.userData.base).multiplyScalar(k)); },
+    cabeza, cuerpo,
+  };
+  raiz.userData.pose('reposo'); raiz.userData.luz(.5);
+  return raiz;
+}
+const crearToni3D = () => crearPersona3D({});
+const crearHuygens3D = () => crearPersona3D({ camisa: '#F3EEE2', corbata: null, bolsillo: false, gafas: false, piernas: false, pelo: '#4a3222', peloLargo: true, rizos: true, gorro: '#C8473E', bigote: true, resfriado: true });
+
+// =================== GOTAS DE LEIDENFROST ===================
+const mGota = new THREE.MeshStandardMaterial({ color: '#dff1ff', metalness: .85, roughness: .04, envMap: ESTUDIO, envMapIntensity: 1.6, transparent: true, opacity: .92 });
+// movimiento de cada gota sobre el fondo de la sartén (patina en curvas, rebota un poco)
+const GP = [...Array(10)].map((_, i) => ({ a: .9 + rnd() * 1.3, b: 1.1 + rnd() * 1.4, f: rnd() * 6.28, g: rnd() * 6.28, r: .016 + rnd() * .01, R: .035 + rnd() * .05 }));
+function movGota(i, t, m, cy = 0) {
+  const p = GP[i]; const x = Math.sin(t * p.a + p.f) * p.R, z = Math.cos(t * p.b + p.g) * p.R * .9;
+  const b = Math.abs(Math.sin(t * 11 + p.f)); m.position.set(x, cy + p.r * .55 + b * .003, z); m.scale.set(p.r * (1 + (1 - b) * .12), p.r * (.55 - (1 - b) * .08), p.r * (1 + (1 - b) * .12));
+}
+function crearSarten() {
+  const g = new THREE.Group();
+  const perfil = [[0, 0], [.118, 0], [.126, .004], [.132, .02], [.138, .045], [.143, .047], [.141, .05], [.134, .049], [.128, .024], [.121, .008], [.112, .006], [0, .006]].map(p => new THREE.Vector2(p[0], p[1]));
+  const mAcero = new THREE.MeshStandardMaterial({ color: '#3a3c40', metalness: .9, roughness: .38, envMap: ESTUDIO, emissive: '#ff3a10', emissiveIntensity: 0 });
+  const cuerpo = new THREE.Mesh(new THREE.LatheGeometry(perfil, 64), mAcero); cuerpo.castShadow = cuerpo.receiveShadow = true; g.add(cuerpo);
+  const mango = new THREE.Mesh(new THREE.CylinderGeometry(.012, .016, .2, 12), new THREE.MeshStandardMaterial({ color: '#141414', roughness: .5 })); mango.rotation.z = Math.PI / 2 - .12; mango.position.set(.24, .05, 0); mango.castShadow = true; g.add(mango);
+  const gotas = GP.map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mGota); m.castShadow = true; g.add(m); return m; });
+  const vapor = [...Array(14)].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#ffffff', transparent: true, depthWrite: false, opacity: 0 })); g.add(s); return s; });
+  const charco = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshStandardMaterial({ color: '#cfe8ff', metalness: .8, roughness: .1, envMap: ESTUDIO, transparent: true })); charco.rotation.x = -Math.PI / 2; charco.position.y = .0075; g.add(charco);
+  g.userData = {
+    // n: gotas bailando; caida: segundos desde que cae la primera (null = no cae); evap: 0..1 gota que se evapora (null = no); calor: brillo del metal
+    poner(t, { n = 0, caida = null, evap = null, calor = .15, humo = .3 } = {}) {
+      mAcero.emissiveIntensity = calor * .035;
+      gotas.forEach((m, i) => { m.visible = i < n; if (m.visible) movGota(i, t, m, .006); });
+      if (caida !== null && n > 0) { const m = gotas[0]; const tc = caida; if (tc < .22) { m.position.set(0, .006 + .25 * (1 - Math.pow(tc / .22, 2)) + .02, 0); m.scale.set(.02, .026, .02); } else if (tc < .4) { const k = (tc - .22) / .18; m.position.set(0, .012, 0); m.scale.set(.02 * (1 + Math.sin(k * Math.PI) * .6), .011 * (1 - Math.sin(k * Math.PI) * .4), .02 * (1 + Math.sin(k * Math.PI) * .6)); } }
+      charco.visible = evap !== null; if (evap !== null) { const k = evap; const cae = k < .15; charco.visible = !cae; charco.scale.setScalar(.035 * (1 - Math.pow(clamp((k - .15) / .85), .6))); charco.material.opacity = .9; if (cae) { const m = gotas[0]; m.visible = true; m.position.set(0, .006 + .25 * (1 - Math.pow(k / .15, 2)) + .02, 0); m.scale.set(.02, .026, .02); } }
+      vapor.forEach((s, i) => { const ph = (t * .7 + i / vapor.length) % 1; let op = humo * (1 - ph) * .12; if (evap !== null && evap > .15) op += (1 - ph) * .6 * Math.sin(clamp((evap - .15) / .85) * Math.PI); s.material.opacity = op; s.position.set(Math.sin(i * 2.3) * .06 + Math.sin(t + i) * .02, .03 + ph * .35, Math.cos(i * 1.7) * .05); s.scale.setScalar(.05 + ph * .14); });
+    },
+  };
+  return g;
+}
+
+// =================== COCINA DE TONI (isla con vitrocerámica, dos sartenes) ===================
+function crearCocina() {
+  const e = new THREE.Scene(); e.environment = ESTUDIO; e.environmentIntensity = .55; e.background = new THREE.Color('#e8eef2');
+  const caja = (w, h, d, m, x, y, z, padre = e) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre.add(o); return o; };
+  const suelo = canvasTex(256, 256, (g, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#e9e4da' : '#3a3f48'; g.fillRect(x * 64, y * 64, 64, 64); } }, 6, 6);
+  caja(10, .1, 10, new THREE.MeshStandardMaterial({ map: suelo, roughness: .35 }), 0, -.05, 0);
+  const azulejo = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c8ccd0'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) for (let x = (y / 32 % 2) * 32; x < w + 64; x += 64) { g.fillStyle = `hsl(195,${30 + rnd() * 10}%,${88 + rnd() * 6}%)`; g.fillRect(x - 32 + 2, y + 2, 60, 28); } }, 8, 4);
+  const mAz = new THREE.MeshStandardMaterial({ map: azulejo, roughness: .15 });
+  caja(10, 4, .2, mAz, 0, 2, -1.9); caja(.2, 4, 10, mAz, -3.2, 2, 0); caja(.2, 4, 10, mAz, 3.2, 2, 0);
+  const mMueble = new THREE.MeshStandardMaterial({ color: '#2f6f73', roughness: .5 }), mEncimera = new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: .2 });
+  // muebles de pared, ventana y estante
+  caja(6, .9, .6, mMueble, 0, .45, -1.5); caja(6.1, .04, .66, mEncimera, 0, .92, -1.5);
+  for (let i = -2; i <= 2; i++) { caja(.9, .7, .35, mMueble, i * 1.15, 2.2, -1.62); caja(.04, .1, .02, new THREE.MeshStandardMaterial({ color: '#d8d8d8', metalness: .9, roughness: .2 }), i * 1.15 + .3, 1.95, -1.43); }
+  const ventana = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .9), new THREE.MeshBasicMaterial({ color: '#cfe8ff' })); ventana.position.set(.6, 1.45, -1.79); e.add(ventana);
+  caja(1.5, .06, .06, new THREE.MeshStandardMaterial({ color: '#ffffff' }), .6, 1.0, -1.78); caja(1.5, .06, .06, new THREE.MeshStandardMaterial({ color: '#ffffff' }), .6, 1.9, -1.78); caja(.04, .9, .04, new THREE.MeshStandardMaterial({ color: '#ffffff' }), .6, 1.45, -1.77);
+  // macetas, tarros y utensilios
+  for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .16, 16), new THREE.MeshStandardMaterial({ color: ['#e8c070', '#c0e0f0', '#f0d0d0', '#d0f0c0'][i], roughness: .2 })); t.position.set(-1.6 + i * .18, 1.02, -1.55); t.castShadow = true; e.add(t); }
+  { const m = new THREE.Mesh(new THREE.CylinderGeometry(.09, .07, .14, 16), new THREE.MeshStandardMaterial({ color: '#c0603a' })); m.position.set(1.1, 1.01, -1.6); e.add(m); for (let i = 0; i < 7; i++) { const h = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshStandardMaterial({ color: '#3f8a3a' })); h.position.set(1.1 + (rnd() - .5) * .14, 1.12 + rnd() * .1, -1.6 + (rnd() - .5) * .12); e.add(h); } }
+  // isla central con vitrocerámica
+  caja(1.7, .9, .85, mMueble, 0, .45, 0); caja(1.78, .04, .92, mEncimera, 0, .92, 0);
+  const vitro = new THREE.Mesh(new THREE.BoxGeometry(.72, .008, .46), new THREE.MeshStandardMaterial({ color: '#050505', metalness: .2, roughness: .08 })); vitro.position.set(0, .944, 0); vitro.receiveShadow = true; e.add(vitro);
+  const PA = v3(-.19, .948, .02), PB = v3(.19, .948, .02);
+  const fuegos = [PA, PB].map(p => { const r = new THREE.Mesh(new THREE.RingGeometry(.1, .14, 48), new THREE.MeshBasicMaterial({ color: '#ff3a10', transparent: true, opacity: .9 })); r.rotation.x = -Math.PI / 2; r.position.copy(p).add(v3(0, .0005, 0)); e.add(r); return r; });
+  const sA = crearSarten(), sB = crearSarten(); sA.position.copy(PA); sB.position.copy(PB); sA.rotation.y = Math.PI * .85; sB.rotation.y = .2; e.add(sA, sB);
+  const brasaA = new THREE.PointLight('#ff5020', .12, .6, 2), brasaB = new THREE.PointLight('#ff5020', .12, .6, 2); brasaA.position.copy(PA).add(v3(0, .02, 0)); brasaB.position.copy(PB).add(v3(0, .02, 0)); e.add(brasaA, brasaB);
+  // luces
+  const sol = new THREE.DirectionalLight('#fff3e0', 2.6); sol.position.set(2, 5, 3); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); const sc = sol.shadow.camera; sc.left = sc.bottom = -3; sc.right = sc.top = 3; sc.far = 20; sol.shadow.bias = -.0003; e.add(sol);
+  e.add(new THREE.HemisphereLight('#f0f6ff', '#8a7a6a', 1.2));
+  const foco = new THREE.SpotLight('#ffe8c8', 6, 6, .7, .5); foco.position.set(0, 2.6, .6); foco.target.position.set(0, .9, 0); e.add(foco, foco.target);
+  // etiquetas de temperatura y cronómetros (sobre cada sartén)
+  const etiqueta = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 300; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.renderOrder = 20; s.scale.set(.2, .117, 1); e.add(s); s.userData = { c, t, txt: '' }; return s; };
+  const pinta = (s, temp, crono, color) => { const k = temp + '|' + crono + color; if (s.userData.txt === k) return; s.userData.txt = k; const g = s.userData.c.getContext('2d'); g.clearRect(0, 0, 512, 300); g.textAlign = 'center'; g.lineJoin = 'round'; g.font = '900 120px Mont'; g.lineWidth = 22; g.strokeStyle = '#000'; g.strokeText(temp, 256, 125); g.fillStyle = color; g.fillText(temp, 256, 125); if (crono) { g.font = '900 96px Mont'; g.strokeText(crono, 256, 250); g.fillStyle = '#fff'; g.fillText(crono, 256, 250); } s.userData.t.needsUpdate = true; };
+  const etA = etiqueta(), etB = etiqueta();
+  // gota gigante para la explicación (colchón de vapor)
+  const macro = new THREE.Group(); macro.position.copy(PB).add(v3(0, .006, 0)); e.add(macro);
+  const gGrande = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mGota); gGrande.castShadow = true; macro.add(gGrande);
+  const colchon = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 48), new THREE.MeshBasicMaterial({ color: '#7fd0ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); macro.add(colchon);
+  const chorro = [...Array(40)].map((_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: i % 2 ? '#bfe8ff' : '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); macro.add(s); return s; });
+  const burbujas = [...Array(16)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: .6, roughness: .1, envMap: ESTUDIO, transparent: true, opacity: .8 })); macro.add(m); return m; });
+  const ondas = [...Array(10)].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#ff5a20', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); macro.add(s); return s; });
+  const T3c = crearToni3D(); T3c.position.set(0, .3, -.72);
+  const taburete = caja(.4, .3, .3, new THREE.MeshStandardMaterial({ color: '#c0503a', roughness: .6 }), 0, .15, -.72); e.add(T3c);
+  // chorritos de agua que salpica Toni
+  const salpic = [...Array(8)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), mGota); e.add(m); return m; });
+  const cam = new THREE.PerspectiveCamera(40, W / H, .005, 200);
+  return {
+    escena: e, cam, PA, PB, toni: T3c,
+    preparar({ tiempo: t, A = {}, B = {}, etA: ea = null, etB: eb = null, macro: mc = null, toni = {}, salpica = null, luzToni = .55 }) {
+      CAMARA = cam; sA.userData.poner(t, A); sB.userData.poner(t, B);
+      sA.visible = sB.visible = true;
+      fuegos[0].material.opacity = .45 + .4 * (A.calor ?? .15); fuegos[1].material.opacity = .45 + .4 * (B.calor ?? .15);
+      [[etA, ea, PA], [etB, eb, PB]].forEach(([s, d, p]) => { s.visible = !!d; if (d) { pinta(s, d.temp, d.crono || '', d.color || '#FFD93B'); s.position.copy(p).add(v3(0, .13, 0)); const k = salida(clamp(d.k ?? 1)); s.scale.set(.13 * k, .076 * k, 1); } });
+      macro.visible = !!mc; if (mc) {
+        const r = .036; const dx = (mc.desliza ?? 0) * .05 * Math.sin(t * 2.2), dz = (mc.desliza ?? 0) * .03 * Math.cos(t * 1.7);
+        const hueco = .008 * (mc.vapor ?? 0); gGrande.scale.set(r, r * .55, r); gGrande.position.set(dx, r * .55 + hueco + Math.sin(t * 9) * .0008, dz);
+        colchon.scale.set(r * .9, hueco + .0008, r * .9); colchon.position.set(dx, hueco / 2, dz); colchon.material.opacity = (mc.vapor ?? 0) * .7;
+        chorro.forEach((s, i) => { const a = i / chorro.length * 6.28 + i * .37, ph = (t * 1.6 + i * .13) % 1; s.visible = (mc.vapor ?? 0) > 0; const rr = r * .7 + ph * r * 1.1; s.position.set(dx + Math.cos(a) * rr, hueco * .5 + ph * .004, dz + Math.sin(a) * rr); s.scale.setScalar(.006 + ph * .012); s.material.opacity = (mc.vapor ?? 0) * (1 - ph) * .8; });
+        burbujas.forEach((m, i) => { const ph = (t * 2.4 + i / burbujas.length) % 1; m.visible = (mc.burbujas ?? 0) > 0; const a = i * 2.4; m.position.set(dx + Math.cos(a) * r * .5 * (1 - ph * .4), hueco + .002 + ph * r * .5, dz + Math.sin(a) * r * .5 * (1 - ph * .4)); m.scale.setScalar(.003 + ph * .004); m.material.opacity = (mc.burbujas ?? 0) * .8; });
+        ondas.forEach((s, i) => { const ph = (t * .9 + i / ondas.length) % 1; s.visible = (mc.calor ?? 0) > 0; const a = i * 1.9; const rr = r * (1.4 + ph * .4); s.position.set(dx + Math.cos(a) * rr * (1 - ph * .3), .004 + ph * .05, dz + Math.sin(a) * rr * (1 - ph * .3)); s.scale.set(.03, .05 + ph * .03, 1); s.material.opacity = (mc.calor ?? 0) * Math.sin(ph * Math.PI) * .5; });
+      }
+      T3c.visible = toni.visible !== false; T3c.userData.pose(toni.pose || 'reposo', toni.expr || 'neutral', t); T3c.userData.luz(luzToni); const c = cam.position; T3c.rotation.y = Math.atan2(c.x - T3c.position.x, c.z - T3c.position.z) * .4;
+      salpic.forEach((m, i) => { m.visible = salpica !== null && salpica < .6; if (!m.visible) return; const k = clamp(salpica / .5); const ini = T3c.localToWorld(v3(.12, 1.0, .5)), fin = PB.clone().add(v3(Math.sin(i * 2.1) * .07, .01, Math.cos(i * 1.3) * .06)); m.position.lerpVectors(ini, fin, k); m.position.y += Math.sin(k * Math.PI) * .12; m.scale.setScalar(.007 + (i % 3) * .002); });
+    },
+  };
+}
+
+// =================== AÑADIDOS AL TALLER (1756): Leidenfrost, cuchara al rojo y péndulo ===================
+function extrasTaller(d) {
+  const e = d.escena;
+  const L = crearPersona3D({ piel: '#FBE7D2', pelo: '#ECE8E0', camisa: '#2f3a5a', pant: '#2a2a2a', gafas: false, corbata: null, bolsillo: false, peloLargo: true, rizos: true });
+  L.position.set(-1.25, 0, -1.25); e.add(L);
+  const mHierro = new THREE.MeshStandardMaterial({ color: '#3a3a3a', metalness: .8, roughness: .4, emissive: '#ff4a10', emissiveIntensity: 0 });
+  const cuchara = new THREE.Group(); e.add(cuchara);
+  const mango = new THREE.Mesh(new THREE.CylinderGeometry(.008, .01, .32, 10), mHierro); mango.rotation.x = Math.PI / 2; mango.position.z = -.17; cuchara.add(mango);
+  const cazo = new THREE.Mesh(new THREE.SphereGeometry(.05, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mHierro); cazo.scale.set(1, .5, 1.3); cazo.material.side = THREE.DoubleSide; cuchara.add(cazo);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILLO, color: '#ff6a20', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); cuchara.add(halo);
+  const gota = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mGota); cuchara.add(gota);
+  const luz = new THREE.PointLight('#ff6a20', 0, 1.2, 2); cuchara.add(luz);
+  // péndulo de laboratorio sobre la mesa
+  const pend = new THREE.Group(); pend.position.set(.55, .89, -2.25); e.add(pend);
+  const laton = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: .9, roughness: .3, envMap: ESTUDIO });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(.3, .03, .16), new THREE.MeshStandardMaterial({ color: '#3a2414' })); base.position.y = .015; pend.add(base);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .6, 8), laton); p.position.set(s * .12, .3, 0); pend.add(p); }
+  const trav = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .26, 8), laton); trav.rotation.z = Math.PI / 2; trav.position.y = .6; pend.add(trav);
+  const piv = new THREE.Group(); piv.position.y = .6; pend.add(piv);
+  const hilo = new THREE.Mesh(new THREE.CylinderGeometry(.002, .002, .45, 6).translate(0, -.225, 0), new THREE.MeshStandardMaterial({ color: '#ddd' })); piv.add(hilo);
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(.035, 20, 14), laton); bola.position.y = -.47; bola.castShadow = true; piv.add(bola);
+  const tic = (() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texTexto('TIC', 300, 140, '#FFD93B', '900 100px Mont'), transparent: true, depthTest: false })); s.renderOrder = 20; s.scale.set(.18, .084, 1); e.add(s); return s; })();
+  return {
+    L, cuchara, pend,
+    poner(t, { pose = 'sujeta', expr = 'neutral', rojo = 1, gotaOn = true, ticOn = false }) {
+      L.userData.pose(pose, expr, t); L.userData.luz(.3); L.rotation.y = Math.atan2(CAMARA.position.x - L.position.x, CAMARA.position.z - L.position.z) * .5;
+      const manos = L.localToWorld(v3(0, .53, .26)); cuchara.position.copy(manos).add(v3(0, .03, 0)); cuchara.rotation.y = L.rotation.y; cuchara.translateZ(.2);
+      mHierro.emissiveIntensity = rojo * .6; mHierro.color.set(rojo > .5 ? '#5a2a1a' : '#3a3a3a'); halo.visible = rojo > 0; halo.scale.setScalar(.14 * rojo); halo.material.opacity = .35 * rojo; luz.intensity = rojo * .4;
+      gota.visible = gotaOn; const b = Math.abs(Math.sin(t * 11)); gota.position.set(Math.sin(t * 2.1) * .015, .012 + b * .002, Math.cos(t * 1.7) * .015); gota.scale.set(.016, .009 + b * .002, .016);
+      const a = .35 * Math.sin(t * Math.PI * 1.25); piv.rotation.z = a;
+      tic.visible = ticOn; if (ticOn) { const ph = (t * 1.25 + .25) % .5 * 2; tic.position.copy(pend.position).add(v3(Math.sign(a) * .16, .7, 0)); tic.material.opacity = Math.exp(-ph * 4); tic.scale.set(.18 * (1 + .2 * Math.exp(-ph * 8)), .084 * (1 + .2 * Math.exp(-ph * 8)), 1); }
+    },
+  };
+}
+
+const cocina = crearCocina(), taller = crearDespacho(); const ext = extrasTaller(taller);
+const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, samples: 4 }));
+const rp = new RenderPass(cocina.escena, cocina.cam); comp.addPass(rp);
+const dof = new PaseDOF(); comp.addPass(dof);
+const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), .18, .45, .92); comp.addPass(bloom); comp.addPass(new OutputPass());
+comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(.299,.587,.114)); c.rgb = mix(vec3(l), c.rgb, 1.2); c.rgb = (c.rgb - .5) * 1.05 + .5; gl_FragColor = c; }' }));
+window.DBG = { cocina, taller, ext, THREE };
+
+const ESC = { cocina, taller };
+const C = (c, pos, mira, fov) => { c.fov = fov; c.position.copy(pos); c.lookAt(mira); c.updateMatrixWorld(); };
+let FOCO = null;
+const PA = cocina.PA, PB = cocina.PB, CARA = v3(0, 1.3, -.72);
+const LF = v3(-1.25, 1.0, -1.25);
+const ck = (c, a, b) => a.clone().add(b);
+const enTaller = (t, o = {}) => { taller.preparar({ tiempo: t, decorado: 'B', anio: 1756, hornoOn: 1, velasOn: .6 }); ext.poner(t, o); };
+const fmt = s => { const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+const PLANOS = [
+  { desde: 0, nombre: 'GANCHO: ¡PSSS! la gota cae en la sartén ardiendo y se pone a bailar', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 1, caida: t + .15, calor: 1, humo: .6 } });
+      const z = salida(clamp(t / .35)); C(cocina.cam, ck(0, PB, v3(lerp(.45, .2, z), lerp(.4, .17, z), lerp(.7, .3, z) - k * .04)), PB.clone().add(v3(0, .02, 0)), 40); FOCO = PB.clone();
+    } },
+  { desde: 6, nombre: 'y la gota no se evapora: se pone a bailar (varias gotas, cámara baja que gira)', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 6, calor: 1, humo: .5 } });
+      const a = lerp(.9, .3, k); C(cocina.cam, PB.clone().add(v3(Math.sin(a) * .34, .13, Math.cos(a) * .34)), PB.clone().add(v3(0, .01, 0)), 38); FOCO = PB.clone();
+    } },
+  { desde: 16, nombre: 'TONI: ¡Está patinando!', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 6, calor: 1 }, toni: { pose: 'manosCara', expr: 'sorprendido' } });
+      C(cocina.cam, ck(0, CARA, v3(lerp(.35, .25, k), .05, lerp(1.75, 1.45, salida(k * 2)))), CARA.clone().add(v3(.05, -.22, 0)), 40); FOCO = CARA.clone();
+    } },
+  { desde: 18, nombre: 'Y cuanto más caliente, más aguanta: las dos sartenes con su temperatura', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, A: { n: 0, calor: .4 }, B: { n: 4, calor: 1 }, etA: { temp: '168 °C', k: (t - T(18)) * 5, color: '#ffffff' }, etB: { temp: '202 °C', k: (t - T(21)) * 5 } });
+      C(cocina.cam, v3(lerp(.05, 0, k), lerp(1.75, 1.65, k), lerp(.85, .7, k)), v3(0, .97, .0), 42); FOCO = v3(0, .95, 0);
+    } },
+  { desde: 24, nombre: 'A 168 grados, desaparece al instante (pssst, vapor)', esc: 'cocina', sello: t => '168 °C<br><span style="color:#fff">' + Math.min(Math.max(0, t - T(26) - .14), .9).toFixed(1).replace('.', ',') + ' s</span>', f(k, t) {
+      const ev = clamp((t - T(26)) / .9); const cr = Math.max(0, t - T(26) - .14);
+      cocina.preparar({ tiempo: t, A: { n: 0, evap: t > T(26) - .15 ? clamp((t - T(26) + .15) / 1.05) : null, calor: .5 }, B: { n: 0 }, });
+      C(cocina.cam, ck(0, PA, v3(lerp(-.25, -.2, k), .26, lerp(.42, .36, k))), PA.clone().add(v3(0, .06, 0)), 40); FOCO = PA.clone();
+    } },
+  { desde: 29, nombre: 'A 202… dos minutos y medio (crono a toda velocidad)', esc: 'cocina', sello: t => '202 °C<br><span style="color:#fff">' + fmt(150 * salida(clamp((t - T(29)) / 2.2))) + '</span>', f(k, t) {
+      const cr = 150 * salida(clamp((t - T(29)) / 2.2));
+      cocina.preparar({ tiempo: t, B: { n: 1, calor: 1, humo: .4 } });
+      C(cocina.cam, ck(0, PB, v3(lerp(.25, .2, k), .26, lerp(.42, .36, k))), PB.clone().add(v3(0, .06, 0)), 40); FOCO = PB.clone();
+    } },
+  { desde: 35, nombre: 'Lo estudió en 1756 un médico alemán: el taller con el horno', esc: 'taller', f(k, t) {
+      enTaller(t, { expr: 'neutral', rojo: 1 });
+      C(taller.cam, v3(lerp(1.2, .9, k), 1.65, lerp(1.6, 1.3, k)), v3(-1.6, 1.0, -2.0), 50); FOCO = LF.clone();
+    } },
+  { desde: 42, nombre: 'Johann Leidenfrost (primer plano)', esc: 'taller', f(k, t) {
+      enTaller(t, { expr: 'neutral', rojo: 1 });
+      C(taller.cam, ck(0, LF, v3(lerp(.55, .45, k), .0, lerp(1.6, 1.35, k))), LF.clone().add(v3(0, -.15, 0)), 40); FOCO = LF.clone();
+    } },
+  { desde: 44, nombre: 'calentaba una cuchara de hierro al rojo', esc: 'taller', f(k, t) {
+      enTaller(t, { expr: 'neutral', rojo: 1, gotaOn: false }); const c = ext.cuchara.position;
+      C(taller.cam, c.clone().add(v3(lerp(.3, .22, k), .14, lerp(.32, .26, k))), c.clone(), 40); FOCO = c.clone();
+    } },
+  { desde: 51, nombre: 'y cronometraba las gotas con un péndulo (tic, tic)', esc: 'taller', f(k, t) {
+      enTaller(t, { expr: 'neutral', rojo: 1, ticOn: true }); const p = ext.pend.position;
+      C(taller.cam, p.clone().add(v3(lerp(.15, .05, k), .42, .95)), p.clone().add(v3(-.05, .35, 0)), 42); FOCO = p.clone().add(v3(0, .3, 0));
+    } },
+  { desde: 58, nombre: 'LEIDENFROST: ¡Esta gota no quiere hervir!', esc: 'taller', f(k, t) {
+      enTaller(t, { pose: 'sujeta', expr: 'sorprendido', rojo: 1 });
+      C(taller.cam, ck(0, LF, v3(lerp(.7, .45, salida(k * 2)), -.1, lerp(1.9, 1.45, salida(k * 2)))), LF.clone().add(v3(0, -.25, 0)), 42); FOCO = LF.clone();
+    } },
+  { desde: 63, nombre: '¿El truco? (silencio, la gota gigante)', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 0, calor: 1, humo: .2 }, macro: {}, toni: { visible: false } });
+      C(cocina.cam, ck(0, PB, v3(0, .11, .25)), PB.clone().add(v3(0, .012, 0)), lerp(62, 48, suave(k)));
+    } },
+  { desde: 65, nombre: 'La parte de abajo de la gota hierve al instante (burbujas debajo)', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 0, calor: 1, humo: .2 }, macro: { burbujas: 1, vapor: clamp(k * 1.5) * .4 }, toni: { visible: false } });
+      C(cocina.cam, ck(0, PB, v3(lerp(.07, .05, k), .13, .22)), PB.clone().add(v3(0, .008, 0)), 44);
+    } },
+  { desde: 75, nombre: 'y le fabrica un colchón de vapor (el colchón se ilumina)', esc: 'cocina', sello: 'COLCHÓN DE VAPOR', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 0, calor: 1, humo: .2 }, macro: { burbujas: .4, vapor: 1 }, toni: { visible: false } });
+      C(cocina.cam, ck(0, PB, v3(lerp(-.07, -.09, k), .12, .21)), PB.clone().add(v3(0, .006, 0)), 40);
+    } },
+  { desde: 82, nombre: 'La gota flota encima sin tocar el metal (a ras de sartén, se ve la luz por debajo)', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 0, calor: 1, humo: .2 }, macro: { vapor: 1 }, toni: { visible: false } });
+      C(cocina.cam, ck(0, PB, v3(lerp(.03, -.01, k), .1, .22)), PB.clone().add(v3(0, .006, 0)), 38);
+    } },
+  { desde: 90, nombre: 'como un aerodeslizador (la gota se desliza con estela)', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 0, calor: 1, humo: .2 }, macro: { vapor: 1, desliza: 1 }, toni: { visible: false } });
+      C(cocina.cam, ck(0, PB, v3(.12, .12, .2)), PB.clone().add(v3(0, .008, 0)), 62);
+    } },
+  { desde: 93, nombre: 'y el vapor la protege del calor (ondas de calor rojas que no entran)', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 0, calor: 1.4, humo: .2 }, macro: { vapor: 1, calor: 1 }, toni: { visible: false } });
+      C(cocina.cam, ck(0, PB, v3(lerp(-.1, -.08, k), .1, .22)), PB.clone().add(v3(0, .02, 0)), 52);
+    } },
+  { desde: 100, nombre: 'Por eso los cocineros salpican agua (Toni salpica)', esc: 'cocina', f(k, t) {
+      const sp = t - T(104) + .1; cocina.preparar({ tiempo: t, B: { n: sp > .45 ? 7 : 0, calor: 1 }, toni: { pose: 'senala', expr: 'neutral' }, salpica: sp >= 0 ? sp : null });
+      C(cocina.cam, v3(lerp(.75, .6, k), 1.5, lerp(1.45, 1.25, k)), v3(.08, 1.1, -.3), 42); FOCO = PB.clone();
+    } },
+  { desde: 106, nombre: 'si las gotas bailan, la sartén está a tope', esc: 'cocina', sello: '¡A TOPE!', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 9, calor: 1, humo: .6 }, toni: { pose: 'arriba', expr: 'eureka' } });
+      C(cocina.cam, ck(0, PB, v3(lerp(.05, .02, k), lerp(.42, .36, k), lerp(.32, .26, k))), PB.clone(), 42); FOCO = PB.clone();
+    } },
+  { desde: 115, nombre: 'BUCLE: La próxima vez que cocines, haz la prueba: (Toni con el vaso → vuelve el gancho)', esc: 'cocina', f(k, t) {
+      cocina.preparar({ tiempo: t, B: { n: 0, calor: 1, humo: .6 }, toni: { pose: 'sujeta', expr: 'eureka' } });
+      const z = suave(clamp((k - .45) / .55));
+      const p0 = v3(.3, 1.45, 1.2), p1 = ck(0, PB, v3(.45, .4, .7)); C(cocina.cam, p0.clone().lerp(p1, z), v3(.1, 1.15, -.2).lerp(PB.clone().add(v3(0, .02, 0)), z), 42); FOCO = z > .5 ? PB.clone() : CARA.clone();
+    } },
+];
+PLANOS.forEach((p, i) => { p.t0 = i === 0 ? 0 : T(p.desde) - .06; });
+PLANOS.forEach((p, i) => { p.t1 = i + 1 < PLANOS.length ? PLANOS[i + 1].t0 : DURACION; });
+const BARRIDOS = new Set([35, 63, 100]);
+
+// =================== SUBTÍTULOS ===================
+const SALTAR = new Set([...Array(16).keys()]);
+const unidades = []; for (let i = 0; i < PAL.length; i++) { if (SALTAR.has(i)) continue; const w = PAL[i].w; if (w === '168 grados') { unidades.push({ ...PAL[i], w: '168 grados,', i }); continue; } unidades.push({ ...PAL[i], i }); }
+const finFrase = w => /[.,:;…!?]$/.test(w);
+const frases = []; let f0 = [];
+unidades.forEach((u, j) => { f0.push(u); const sig = unidades[j + 1]; if (finFrase(u.w) || !sig || sig.quien !== u.quien || sig.i !== u.i + 1) { frases.push(f0); f0 = []; } });
+const MAXC = 19, bloques = [];
+frases.forEach(fr => { let b = []; const largo = x => x.map(u => u.w).join(' ').length; fr.forEach(u => { if (b.length && (b.length >= 4 || largo([...b, u]) > MAXC)) { bloques.push(b); b = []; } b.push(u); }); if (b.length) { const ult = bloques[bloques.length - 1]; if (b.length === 1 && ult && fr.includes(ult[0]) && largo([...ult, ...b]) <= MAXC + 4) ult.push(...b); else bloques.push(b); } });
+const CLAVE = new Set(['patinando', 'caliente', 'aguanta', '168', 'instante', '202', 'minutos', 'medio', '1756', 'alemán', 'Leidenfrost', 'cuchara', 'hierro', 'rojo', 'péndulo', 'gota', 'hervir', 'truco', 'hierve', 'colchón', 'vapor', 'flota', 'metal', 'aerodeslizador', 'protege', 'calor', 'cocineros', 'bailan', 'tope', 'prueba']);
+const marcar = w => w.split(' ').map(p => CLAVE.has(p.replace(/[^\wáéíóúñü0-9]/gi, '')) ? `<b>${p}</b>` : p).join(' ');
+const FIN_GANCHO = T(16) - .06;
+
+// =================== EDICIÓN (la clásica) ===================
+const $ = id => document.getElementById(id);
+const golpes = [[0, 40], [T(16), 12], [T(26), 10], [T(58), 14], [T(106), 12]];
+const granoCanvas = document.createElement('canvas'); granoCanvas.width = granoCanvas.height = 256;
+{ const g = granoCanvas.getContext('2d'), d = g.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { const v = rnd() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }
+$('grano').style.backgroundImage = `url(${granoCanvas.toDataURL()})`;
+function edicion(t) {
+  const g = $('gancho'); const kg = t / .18; g.style.opacity = t < FIN_GANCHO ? 1 : 0; g.style.transform = `scale(${lerp(1.35, 1, salida(kg)) * (1 + Math.sin(clamp((t - T(14)) / .25) * Math.PI) * .05)})`;
+  const sub = $('sub');
+  const b = bloques.find((bl, i) => bl[0].t0 - .05 <= t && t < Math.min(bl[bl.length - 1].t1 + .35, (bloques[i + 1]?.[0].t0 ?? DURACION) - .05));
+  if (b) { sub.innerHTML = marcar(b.map(u => u.w.replace('…', '...')).join(' ')); sub.className = 'txt' + (b[0].quien !== 'narrador' ? ' personaje' : ''); const k = clamp((t - b[0].t0) / .1); sub.style.transform = `scale(${lerp(1.2, 1, salida(k))})`; sub.style.opacity = 1; } else sub.style.opacity = 0;
+  const ps = PLANOS.find(p => p.sello && t >= p.t0 + .15 && t < p.t1); const se = $('sello');
+  if (ps) { const k = clamp((t - ps.t0 - .15) / .14); se.innerHTML = typeof ps.sello === 'function' ? ps.sello(t) : ps.sello; se.style.opacity = 1; se.style.transform = `rotate(-5deg) scale(${lerp(2.2, 1, salida(k))})`; } else se.style.opacity = 0;
+  $('flash').style.opacity = [[0, 1, .35], [T(35) - .06, .5, .2], [T(63) - .06, .35, .15]].reduce((a, [ti, f, d]) => Math.max(a, t >= ti ? f * clamp(1 - (t - ti) / d) : 0), 0);
+  let escala = 1, barrido = 0; for (const p of PLANOS) { const d = t - p.t0; if (d >= 0 && d < .25) { escala = Math.max(escala, lerp(1.08, 1, salida(d / .25))); if (BARRIDOS.has(p.desde) && d < .18) barrido = 1 - d / .18; } }
+  barrido = Math.max(barrido, clamp((t - (DURACION - .2)) / .2));
+  let sx = 0, sy = 0; for (const [gp, fuerza] of golpes) { const d = t - gp; if (d >= 0 && d < .6) { const a = Math.pow(1 - d / .6, 2) * fuerza; sx += Math.sin(d * 90) * a; sy += Math.cos(d * 77) * a; } }
+  sx += barrido * barrido * 280;
+  const lz = $('lienzo'); lz.style.transform = `translate(${sx}px,${sy}px) scale(${escala * 1.04})`; lz.style.filter = barrido > 0 ? `blur(${(barrido * 10).toFixed(1)}px)` : 'none';
+  $('grano').style.backgroundPosition = `${Math.floor(t * 30 * 97) % 256}px ${Math.floor(t * 30 * 53) % 256}px`;
+}
+
+window.DURACION = DURACION;
+window.PLANOS = PLANOS.map(p => ({ nombre: p.nombre, t0: p.t0, t1: p.t1, esc: p.esc, desde: p.desde }));
+window.renderAt = (t) => {
+  const p = PLANOS.find(p => t >= p.t0 && t < p.t1) || PLANOS[PLANOS.length - 1];
+  const k = clamp((t - p.t0) / (p.t1 - p.t0));
+  const s = ESC[p.esc]; FOCO = null; p.f(k, t); p.f(k, t);
+  s.cam.aspect = W / H; s.cam.updateProjectionMatrix(); s.cam.updateMatrixWorld();
+  rp.scene = s.escena; rp.camera = s.cam; dof.escena = s.escena; dof.cam = s.cam;
+  if (FOCO) { dof.foco = -FOCO.clone().applyMatrix4(s.cam.matrixWorldInverse).z; dof.apertura = .005; } else dof.apertura = 0;
+  renderer.toneMappingExposure = p.esc === 'taller' ? 1.1 : 1.0;
+  if (window.ANTES) window.ANTES(t);
+  comp.render(); edicion(t);
+};
+await document.fonts.load('900 66px Mont');
+await Promise.all(CARGAS);
+window.LISTO = true;
+</script>
+</body></html>
