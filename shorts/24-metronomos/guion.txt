@@ -1,0 +1,10 @@
+narrador|Cinco metrónomos, cada uno a su ritmo… y en un minuto se ponen de acuerdo solos.
+toni[,,0.08]|¡Pero si nadie los toca!
+narrador|En 1665, Christiaan Huygens, el inventor del reloj de péndulo, estaba enfermo en la cama… mirando dos relojes colgados de la misma viga.
+narrador|Y vio algo rarísimo: sus péndulos iban siempre acompasados, como en un espejo.
+huygens[,,0.08]|¡Qué simpatía tan extraña!
+narrador|Los desordenó a propósito… y en media hora volvían a ir juntos.
+narrador|¿El truco? Cada péndulo empuja la viga un poquito… y ese temblor diminuto empuja al otro, hasta que van al mismo compás.
+narrador|Aquí, la tabla se mece sobre las latas y hace lo mismo.
+narrador|Así se sincronizan las luciérnagas… y las células que marcan el latido de tu corazón.
+narrador|Mira otra vez la tabla.

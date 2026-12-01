@@ -32,6 +32,7 @@ VOCES = {
     "bernat":   ("es-ES-AlvaroNeural", "+0%", "-4Hz"),
     "remy_es":  ("fr-FR-RemyMultilingualNeural", "+32%", "+20Hz"),  # narrador en español (Remy)
     "dali_es":  ("es-ES-AlvaroNeural", "-6%", "-12Hz"),  # Dalí en español, teatral
+    "huygens":  ("es-ES-AlvaroNeural", "-2%", "-11Hz"),   # Huygens enfermo, asombrado
     "mehmed":   ("es-ES-AlvaroNeural", "-8%", "-15Hz"),   # sultán: grave, seguro, solemne
 }
 # Variación por línea (voz con carisma): "narrador[+22%,+4Hz]|texto" cambia velocidad y tono de esa frase;
