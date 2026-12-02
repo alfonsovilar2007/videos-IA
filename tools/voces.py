@@ -34,6 +34,7 @@ VOCES = {
     "dali_es":  ("es-ES-AlvaroNeural", "-6%", "-12Hz"),  # Dalí en español, teatral
     "huygens":  ("es-ES-AlvaroNeural", "-2%", "-11Hz"),   # Huygens enfermo, asombrado
     "leidenfrost": ("es-ES-AlvaroNeural", "-5%", "-14Hz"),  # médico alemán de 1756, intrigado
+    "pinto":    ("es-ES-AlvaroNeural", "+4%", "-8Hz"),    # químico de la Politécnica, entusiasta
     "mehmed":   ("es-ES-AlvaroNeural", "-8%", "-15Hz"),   # sultán: grave, seguro, solemne
 }
 # Variación por línea (voz con carisma): "narrador[+22%,+4Hz]|texto" cambia velocidad y tono de esa frase;

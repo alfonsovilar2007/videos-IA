@@ -1,0 +1,716 @@
+[
+{
+"t0": 0.49,
+"t1": 0.8,
+"w": "Mete",
+"quien": "narrador"
+},
+{
+"t0": 0.81,
+"t1": 0.885,
+"w": "un",
+"quien": "narrador"
+},
+{
+"t0": 0.896,
+"t1": 1.249,
+"w": "botijo",
+"quien": "narrador"
+},
+{
+"t0": 1.259,
+"t1": 1.334,
+"w": "en",
+"quien": "narrador"
+},
+{
+"t0": 1.345,
+"t1": 1.43,
+"w": "un",
+"quien": "narrador"
+},
+{
+"t0": 1.441,
+"t1": 1.622,
+"w": "horno",
+"quien": "narrador"
+},
+{
+"t0": 1.633,
+"t1": 1.665,
+"w": "a",
+"quien": "narrador"
+},
+{
+"t0": 1.676,
+"t1": 2.007,
+"w": "40",
+"quien": "narrador"
+},
+{
+"t0": 2.018,
+"t1": 2.381,
+"w": "grados…",
+"quien": "narrador"
+},
+{
+"t0": 2.563,
+"t1": 2.616,
+"w": "y",
+"quien": "narrador"
+},
+{
+"t0": 2.627,
+"t1": 2.712,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 2.723,
+"t1": 2.872,
+"w": "agua",
+"quien": "narrador"
+},
+{
+"t0": 2.883,
+"t1": 2.947,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 2.958,
+"t1": 3.225,
+"w": "dentro",
+"quien": "narrador"
+},
+{
+"t0": 3.236,
+"t1": 3.343,
+"w": "se",
+"quien": "narrador"
+},
+{
+"t0": 3.353,
+"t1": 3.834,
+"w": "enfría.",
+"quien": "narrador"
+},
+{
+"t0": 4.154,
+"t1": 4.351,
+"w": "¿¡En",
+"quien": "toni"
+},
+{
+"t0": 4.362,
+"t1": 4.461,
+"w": "un",
+"quien": "toni"
+},
+{
+"t0": 4.472,
+"t1": 4.812,
+"w": "horno!?",
+"quien": "toni"
+},
+{
+"t0": 5.052,
+"t1": 5.266,
+"w": "Lo",
+"quien": "narrador"
+},
+{
+"t0": 5.276,
+"t1": 5.618,
+"w": "comprobó",
+"quien": "narrador"
+},
+{
+"t0": 5.629,
+"t1": 5.725,
+"w": "un",
+"quien": "narrador"
+},
+{
+"t0": 5.736,
+"t1": 6.045,
+"w": "químico",
+"quien": "narrador"
+},
+{
+"t0": 6.056,
+"t1": 6.12,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 6.131,
+"t1": 6.206,
+"w": "la",
+"quien": "narrador"
+},
+{
+"t0": 6.216,
+"t1": 6.74,
+"w": "Politécnica",
+"quien": "narrador"
+},
+{
+"t0": 6.751,
+"t1": 6.815,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 6.825,
+"t1": 7.114,
+"w": "Madrid,",
+"quien": "narrador"
+},
+{
+"t0": 7.317,
+"t1": 7.627,
+"w": "Gabriel",
+"quien": "narrador"
+},
+{
+"t0": 7.637,
+"t1": 7.99,
+"w": "Pinto:",
+"quien": "narrador"
+},
+{
+"t0": 8.214,
+"t1": 8.289,
+"w": "un",
+"quien": "narrador"
+},
+{
+"t0": 8.3,
+"t1": 8.631,
+"w": "botijo",
+"quien": "narrador"
+},
+{
+"t0": 8.642,
+"t1": 8.738,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 8.748,
+"t1": 8.93,
+"w": "tres",
+"quien": "narrador"
+},
+{
+"t0": 8.941,
+"t1": 9.325,
+"w": "litros,",
+"quien": "narrador"
+},
+{
+"t0": 9.582,
+"t1": 9.774,
+"w": "en",
+"quien": "narrador"
+},
+{
+"t0": 9.785,
+"t1": 9.913,
+"w": "una",
+"quien": "narrador"
+},
+{
+"t0": 9.923,
+"t1": 10.223,
+"w": "estufa",
+"quien": "narrador"
+},
+{
+"t0": 10.233,
+"t1": 10.297,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 10.308,
+"t1": 10.949,
+"w": "laboratorio.",
+"quien": "narrador"
+},
+{
+"t0": 11.269,
+"t1": 11.483,
+"w": "En",
+"quien": "narrador"
+},
+{
+"t0": 11.493,
+"t1": 11.686,
+"w": "tres",
+"quien": "narrador"
+},
+{
+"t0": 11.696,
+"t1": 11.996,
+"w": "horas,",
+"quien": "narrador"
+},
+{
+"t0": 12.22,
+"t1": 12.337,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 12.348,
+"t1": 12.53,
+"w": "agua",
+"quien": "narrador"
+},
+{
+"t0": 12.541,
+"t1": 12.797,
+"w": "bajó",
+"quien": "narrador"
+},
+{
+"t0": 12.808,
+"t1": 13.053,
+"w": "trece",
+"quien": "narrador"
+},
+{
+"t0": 13.064,
+"t1": 13.577,
+"w": "grados.",
+"quien": "narrador"
+},
+{
+"t0": 13.897,
+"t1": 13.969,
+"w": "¡Y",
+"quien": "pinto"
+},
+{
+"t0": 13.981,
+"t1": 14.149,
+"w": "sin",
+"quien": "pinto"
+},
+{
+"t0": 14.161,
+"t1": 14.57,
+"w": "enchufar",
+"quien": "pinto"
+},
+{
+"t0": 14.582,
+"t1": 14.979,
+"w": "nada!",
+"quien": "pinto"
+},
+{
+"t0": 15.219,
+"t1": 15.422,
+"w": "¿El",
+"quien": "narrador"
+},
+{
+"t0": 15.432,
+"t1": 15.838,
+"w": "truco?",
+"quien": "narrador"
+},
+{
+"t0": 16.098,
+"t1": 16.301,
+"w": "El",
+"quien": "narrador"
+},
+{
+"t0": 16.312,
+"t1": 16.526,
+"w": "barro",
+"quien": "narrador"
+},
+{
+"t0": 16.536,
+"t1": 16.739,
+"w": "está",
+"quien": "narrador"
+},
+{
+"t0": 16.75,
+"t1": 16.974,
+"w": "lleno",
+"quien": "narrador"
+},
+{
+"t0": 16.985,
+"t1": 17.092,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 17.102,
+"t1": 17.348,
+"w": "poros",
+"quien": "narrador"
+},
+{
+"t0": 17.359,
+"t1": 17.989,
+"w": "diminutos.",
+"quien": "narrador"
+},
+{
+"t0": 18.249,
+"t1": 18.441,
+"w": "El",
+"quien": "narrador"
+},
+{
+"t0": 18.452,
+"t1": 18.602,
+"w": "agua",
+"quien": "narrador"
+},
+{
+"t0": 18.612,
+"t1": 18.73,
+"w": "los",
+"quien": "narrador"
+},
+{
+"t0": 18.741,
+"t1": 19.253,
+"w": "atraviesa…",
+"quien": "narrador"
+},
+{
+"t0": 19.478,
+"t1": 19.51,
+"w": "y",
+"quien": "narrador"
+},
+{
+"t0": 19.521,
+"t1": 19.595,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 19.606,
+"t1": 19.959,
+"w": "botijo",
+"quien": "narrador"
+},
+{
+"t0": 19.969,
+"t1": 20.183,
+"w": "suda",
+"quien": "narrador"
+},
+{
+"t0": 20.194,
+"t1": 20.343,
+"w": "por",
+"quien": "narrador"
+},
+{
+"t0": 20.354,
+"t1": 20.781,
+"w": "fuera.",
+"quien": "narrador"
+},
+{
+"t0": 21.101,
+"t1": 21.229,
+"w": "Y",
+"quien": "narrador"
+},
+{
+"t0": 21.24,
+"t1": 21.411,
+"w": "para",
+"quien": "narrador"
+},
+{
+"t0": 21.422,
+"t1": 22.052,
+"w": "evaporarse,",
+"quien": "narrador"
+},
+{
+"t0": 22.276,
+"t1": 22.458,
+"w": "cada",
+"quien": "narrador"
+},
+{
+"t0": 22.469,
+"t1": 22.779,
+"w": "gotita",
+"quien": "narrador"
+},
+{
+"t0": 22.789,
+"t1": 23.195,
+"w": "necesita",
+"quien": "narrador"
+},
+{
+"t0": 23.206,
+"t1": 23.526,
+"w": "calor…",
+"quien": "narrador"
+},
+{
+"t0": 23.783,
+"t1": 23.815,
+"w": "y",
+"quien": "narrador"
+},
+{
+"t0": 23.826,
+"t1": 23.932,
+"w": "se",
+"quien": "narrador"
+},
+{
+"t0": 23.943,
+"t1": 24.029,
+"w": "lo",
+"quien": "narrador"
+},
+{
+"t0": 24.039,
+"t1": 24.253,
+"w": "roba",
+"quien": "narrador"
+},
+{
+"t0": 24.264,
+"t1": 24.349,
+"w": "al",
+"quien": "narrador"
+},
+{
+"t0": 24.36,
+"t1": 24.52,
+"w": "agua",
+"quien": "narrador"
+},
+{
+"t0": 24.531,
+"t1": 24.605,
+"w": "de",
+"quien": "narrador"
+},
+{
+"t0": 24.616,
+"t1": 25.076,
+"w": "dentro.",
+"quien": "narrador"
+},
+{
+"t0": 25.396,
+"t1": 25.599,
+"w": "Es",
+"quien": "narrador"
+},
+{
+"t0": 25.609,
+"t1": 25.705,
+"w": "lo",
+"quien": "narrador"
+},
+{
+"t0": 25.716,
+"t1": 25.983,
+"w": "mismo",
+"quien": "narrador"
+},
+{
+"t0": 25.994,
+"t1": 26.09,
+"w": "que",
+"quien": "narrador"
+},
+{
+"t0": 26.101,
+"t1": 26.25,
+"w": "hace",
+"quien": "narrador"
+},
+{
+"t0": 26.261,
+"t1": 26.368,
+"w": "tu",
+"quien": "narrador"
+},
+{
+"t0": 26.378,
+"t1": 26.688,
+"w": "sudor",
+"quien": "narrador"
+},
+{
+"t0": 26.699,
+"t1": 26.945,
+"w": "cuando",
+"quien": "narrador"
+},
+{
+"t0": 26.955,
+"t1": 27.212,
+"w": "tienes",
+"quien": "narrador"
+},
+{
+"t0": 27.222,
+"t1": 27.618,
+"w": "calor.",
+"quien": "narrador"
+},
+{
+"t0": 27.938,
+"t1": 28.237,
+"w": "Eso",
+"quien": "narrador"
+},
+{
+"t0": 28.248,
+"t1": 28.483,
+"w": "sí:",
+"quien": "narrador"
+},
+{
+"t0": 28.675,
+"t1": 28.824,
+"w": "con",
+"quien": "narrador"
+},
+{
+"t0": 28.835,
+"t1": 29.06,
+"w": "mucha",
+"quien": "narrador"
+},
+{
+"t0": 29.07,
+"t1": 29.327,
+"w": "humedad",
+"quien": "narrador"
+},
+{
+"t0": 29.337,
+"t1": 29.433,
+"w": "no",
+"quien": "narrador"
+},
+{
+"t0": 29.444,
+"t1": 29.893,
+"w": "funciona,",
+"quien": "narrador"
+},
+{
+"t0": 30.085,
+"t1": 30.31,
+"w": "porque",
+"quien": "narrador"
+},
+{
+"t0": 30.32,
+"t1": 30.395,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 30.406,
+"t1": 30.587,
+"w": "aire",
+"quien": "narrador"
+},
+{
+"t0": 30.598,
+"t1": 30.716,
+"w": "ya",
+"quien": "narrador"
+},
+{
+"t0": 30.726,
+"t1": 30.812,
+"w": "no",
+"quien": "narrador"
+},
+{
+"t0": 30.822,
+"t1": 31.079,
+"w": "admite",
+"quien": "narrador"
+},
+{
+"t0": 31.089,
+"t1": 31.26,
+"w": "más",
+"quien": "narrador"
+},
+{
+"t0": 31.271,
+"t1": 31.656,
+"w": "agua.",
+"quien": "narrador"
+},
+{
+"t0": 31.976,
+"t1": 32.296,
+"w": "Así",
+"quien": "narrador"
+},
+{
+"t0": 32.307,
+"t1": 32.542,
+"w": "que,",
+"quien": "narrador"
+},
+{
+"t0": 32.766,
+"t1": 32.969,
+"w": "cuando",
+"quien": "narrador"
+},
+{
+"t0": 32.98,
+"t1": 33.268,
+"w": "apriete",
+"quien": "narrador"
+},
+{
+"t0": 33.279,
+"t1": 33.343,
+"w": "el",
+"quien": "narrador"
+},
+{
+"t0": 33.354,
+"t1": 33.632,
+"w": "calor,",
+"quien": "narrador"
+},
+{
+"t0": 33.835,
+"t1": 33.952,
+"w": "ya",
+"quien": "narrador"
+},
+{
+"t0": 33.963,
+"t1": 34.476,
+"w": "sabes:",
+"quien": "narrador"
+}
+]

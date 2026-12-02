@@ -1,0 +1,10 @@
+narrador|Mete un botijo en un horno a 40 grados… y el agua de dentro se enfría.
+toni[,,0.08]|¿¡En un horno!?
+narrador|Lo comprobó un químico de la Politécnica de Madrid, Gabriel Pinto: un botijo de tres litros, en una estufa de laboratorio.
+narrador|En tres horas, el agua bajó trece grados.
+pinto[,,0.08]|¡Y sin enchufar nada!
+narrador|¿El truco? El barro está lleno de poros diminutos. El agua los atraviesa… y el botijo suda por fuera.
+narrador|Y para evaporarse, cada gotita necesita calor… y se lo roba al agua de dentro.
+narrador|Es lo mismo que hace tu sudor cuando tienes calor.
+narrador|Eso sí: con mucha humedad no funciona, porque el aire ya no admite más agua.
+narrador|Así que, cuando apriete el calor, ya sabes:
